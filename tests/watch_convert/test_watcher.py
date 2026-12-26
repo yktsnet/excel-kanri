@@ -8,7 +8,7 @@ from packages.watch_convert import PendingQueue, is_target, watching
 
 # Guarantee: is_target(path, extensions) returns True if the extension is included in extensions.
 # Guarantee: is_target returns False if the extension is not included in extensions.
-# Guarantee: is_target does not distinguish between uppercase and lowercase file extensions.
+# Guarantee: is_target ignores the case of the file name's extension, while extensions must be given in lowercase.
 # Guarantee: is_target returns False if the file name starts with "~$".
 # Guarantee: is_target returns False if the file name starts with ".".
 @pytest.mark.parametrize(
@@ -27,7 +27,7 @@ def test_is_target(name: str, expected: bool) -> None:
 
 # Guarantee: is_target(path, extensions) returns True if the extension is included in extensions.
 # Guarantee: is_target returns False if the extension is not included in extensions.
-# Guarantee: is_target does not distinguish between uppercase and lowercase file extensions.
+# Guarantee: is_target ignores the case of the file name's extension, while extensions must be given in lowercase.
 # Guarantee: is_target accepts multiple extensions in extensions.
 @pytest.mark.parametrize(
     ("name", "expected"),
@@ -71,7 +71,7 @@ def test_pending_queue_debounces_until_quiet() -> None:
     assert queue.pop_ready() == []  # popped paths do not reappear
 
 
-# Guarantee: watching(directory, on_convert, ...) calls on_convert for a target file when it is created in directory.
+# Guarantee: watching(directory, convert, ...) calls convert for a target file when it is created in directory.
 def test_watching_converts_new_file(tmp_path: Path) -> None:
     converted: list[Path] = []
 
@@ -85,7 +85,7 @@ def test_watching_converts_new_file(tmp_path: Path) -> None:
     assert [p.name for p in converted] == ["a.xlsx"]
 
 
-# Guarantee: watching calls on_convert for a file that already exists in directory when that file is saved again.
+# Guarantee: watching calls convert for a file that already exists in directory when that file is saved again.
 def test_watching_converts_resaved_existing_file(tmp_path: Path) -> None:
     target = tmp_path / "a.xlsx"
     target.write_bytes(b"before")
@@ -101,7 +101,7 @@ def test_watching_converts_resaved_existing_file(tmp_path: Path) -> None:
     assert [p.name for p in converted] == ["a.xlsx"]
 
 
-# Guarantee: watching keeps watching even if on_convert raises an exception, and calls on_convert for other files.
+# Guarantee: watching keeps watching even if convert raises an exception, and calls convert for other files.
 def test_watching_survives_converter_error(tmp_path: Path) -> None:
     converted: list[Path] = []
 
@@ -128,7 +128,7 @@ def test_watching_rejects_non_directory(tmp_path: Path) -> None:
             pass
 
 
-# Guarantee: watching picks up files that have finished debouncing every poll_interval (it calls on_convert at the next poll_interval, not immediately after the debounce ends).
+# Guarantee: watching picks up files that have finished debouncing every poll_interval (it calls convert at the next poll_interval, not immediately after the debounce ends).
 def test_watching_respects_poll_interval(tmp_path: Path) -> None:
     converted: list[Path] = []
 

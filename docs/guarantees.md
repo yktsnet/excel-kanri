@@ -98,18 +98,18 @@ Behavior not listed here is not a promise and may change without notice.
 |---|---|
 | is_target(path, extensions) returns True if the extension is included in extensions. | `test_is_target` |
 | is_target returns False if the extension is not included in extensions. | `test_is_target` |
-| is_target does not distinguish between uppercase and lowercase file extensions. | `test_is_target` |
+| is_target ignores the case of the file name's extension, while extensions must be given in lowercase. | `test_is_target` |
 | is_target returns False if the file name starts with "~$". | `test_is_target` |
 | is_target returns False if the file name starts with ".". | `test_is_target` |
 | is_target(path, extensions) returns True if the extension is included in extensions. | `test_is_target_multiple_suffixes` |
 | is_target returns False if the extension is not included in extensions. | `test_is_target_multiple_suffixes` |
-| is_target does not distinguish between uppercase and lowercase file extensions. | `test_is_target_multiple_suffixes` |
+| is_target ignores the case of the file name's extension, while extensions must be given in lowercase. | `test_is_target_multiple_suffixes` |
 | is_target accepts multiple extensions in extensions. | `test_is_target_multiple_suffixes` |
 | pop_ready() does not return a path registered with PendingQueue.mark(path) until debounce_seconds has passed. | `test_pending_queue_debounces_until_quiet` |
 | If the same path is passed to mark() again during the debounce period, PendingQueue restarts the waiting time. | `test_pending_queue_debounces_until_quiet` |
 | PendingQueue.pop_ready() never returns a path again once it has returned it. | `test_pending_queue_debounces_until_quiet` |
-| watching(directory, on_convert, ...) calls on_convert for a target file when it is created in directory. | `test_watching_converts_new_file` |
-| watching calls on_convert for a file that already exists in directory when that file is saved again. | `test_watching_converts_resaved_existing_file` |
-| watching keeps watching even if on_convert raises an exception, and calls on_convert for other files. | `test_watching_survives_converter_error` |
+| watching(directory, convert, ...) calls convert for a target file when it is created in directory. | `test_watching_converts_new_file` |
+| watching calls convert for a file that already exists in directory when that file is saved again. | `test_watching_converts_resaved_existing_file` |
+| watching keeps watching even if convert raises an exception, and calls convert for other files. | `test_watching_survives_converter_error` |
 | watching raises ValueError if the directory to watch does not exist. | `test_watching_rejects_non_directory` |
-| watching picks up files that have finished debouncing every poll_interval (it calls on_convert at the next poll_interval, not immediately after the debounce ends). | `test_watching_respects_poll_interval` |
+| watching picks up files that have finished debouncing every poll_interval (it calls convert at the next poll_interval, not immediately after the debounce ends). | `test_watching_respects_poll_interval` |
