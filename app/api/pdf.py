@@ -1,9 +1,9 @@
-"""PDF 配信 API。
+"""PDF delivery API.
 
-iframe の src からの参照になるため、Authorization ヘッダに加えて
-`?token=` クエリでの認証も受け付ける（app/deps.py の get_current_user は
-ヘッダのみのため、ここでは同等のロジックを直接持つ）。
-パストラバーサル防止のため、resolve 済み実パスが対象ディレクトリ配下であることを検証する。
+It is referenced from an iframe src, so besides the Authorization header it also
+accepts authentication via a `?token=` query (get_current_user in app/deps.py
+reads only the header, so the equivalent logic lives here).
+To prevent path traversal, verify that the resolved real path is under the target directory.
 """
 
 from pathlib import Path

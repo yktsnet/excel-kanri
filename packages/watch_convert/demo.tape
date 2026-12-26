@@ -1,11 +1,11 @@
 # VHS demo: watch_convert
-# 生成: リポルートで nix-shell に入り `vhs packages/watch_convert/demo.tape`
-# 前提: .venv に requirements.txt がインストール済み
-# 示したいこと: ディレクトリへの保存を検知し、連続保存はデバウンスで束ねて、
-#               静定後に1回だけ任意コマンドを実行する
-# 注: 実変換（Gotenberg呼び出し）はapp/側の仕事。このモジュールが担う
-#     検知とデバウンスだけを、自己完結のexecコマンドで示す。
-# 尺規範: 10秒以内（仕込みは Hide、長行は Type@ で加速）
+# Generate: enter nix-shell at the repo root, then `vhs packages/watch_convert/demo.tape`
+# Requires: requirements.txt installed in .venv
+# Shows: saves into a directory are detected, rapid saves are debounced, and an
+#        arbitrary command runs just once after things settle
+# Note: the real conversion (Gotenberg call) is app/'s job. A self-contained exec
+#       command shows only this module's part: detection and debouncing.
+# Length rule: within 10 s (Hide the setup, speed up long lines with Type@)
 
 Output packages/watch_convert/demo.gif
 

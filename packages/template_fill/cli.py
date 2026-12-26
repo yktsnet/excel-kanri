@@ -1,6 +1,6 @@
-"""CLI: マッピング YAML + データ JSON から xlsx を生成する。
+"""CLI: generate an xlsx from a mapping YAML and a data JSON.
 
-使用例:
+Usage:
     python -m packages.template_fill mapping.yaml data.json -o out.xlsx
 """
 
@@ -16,11 +16,11 @@ from .mapping import MappingError, load_mapping
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
         prog="template_fill",
-        description="YAML マッピングに従いテンプレート Excel に値を流し込む",
+        description="Fill a template Excel file with values according to a YAML mapping",
     )
-    parser.add_argument("mapping", type=Path, help="マッピング YAML のパス")
-    parser.add_argument("data", type=Path, help="入力データ JSON のパス（- で標準入力）")
-    parser.add_argument("-o", "--output", type=Path, required=True, help="出力 xlsx のパス")
+    parser.add_argument("mapping", type=Path, help="path to the mapping YAML")
+    parser.add_argument("data", type=Path, help="path to the input data JSON (- for stdin)")
+    parser.add_argument("-o", "--output", type=Path, required=True, help="path of the output xlsx")
     args = parser.parse_args(argv)
 
     try:
@@ -29,7 +29,7 @@ def main(argv: list[str] | None = None) -> int:
         else:
             data = json.loads(args.data.read_text(encoding="utf-8"))
         if not isinstance(data, dict):
-            raise FillError("データ JSON のルートはオブジェクトである必要があります")
+            raise FillError("The root of the data JSON must be an object")
         mapping = load_mapping(args.mapping)
         output = fill_template(mapping, data, args.output)
     except (MappingError, FillError, OSError, json.JSONDecodeError) as exc:

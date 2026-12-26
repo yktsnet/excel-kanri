@@ -31,12 +31,12 @@ fields:
     "content",
     [
         "just a string",
-        "fields:\n  name: B3\n",  # template 欠落
-        "template: t.xlsx\n",  # fields 欠落
-        "template: t.xlsx\nfields: {}\n",  # fields 空
-        "template: t.xlsx\nfields:\n  name: 3B\n",  # セル番地不正
-        "template: t.xlsx\nfields:\n  name: '!B3'\n",  # シート名空
-        "template: t.xlsx\nfields:\n  name: [B3]\n",  # 値が文字列でない
+        "fields:\n  name: B3\n",  # template missing
+        "template: t.xlsx\n",  # fields missing
+        "template: t.xlsx\nfields: {}\n",  # fields empty
+        "template: t.xlsx\nfields:\n  name: 3B\n",  # invalid cell address
+        "template: t.xlsx\nfields:\n  name: '!B3'\n",  # empty sheet name
+        "template: t.xlsx\nfields:\n  name: [B3]\n",  # value is not a string
     ],
 )
 def test_load_mapping_rejects_invalid(tmp_path: Path, content: str) -> None:

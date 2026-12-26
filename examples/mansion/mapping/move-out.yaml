@@ -1,4 +1,4 @@
-# 退去届のフィールド → セル対応
+# Field -> cell mapping for the move-out notice
 template: ../templates/move-out.xlsx
 fields:
   resident_name: B3

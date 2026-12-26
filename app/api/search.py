@@ -1,8 +1,8 @@
-"""FTS5 全文検索 API。
+"""FTS5 full-text search API.
 
-検索対象はルートA（generated）のみ。documents_fts は生成成功時（pdf_path が
-確定したタイミング）にのみ登録されるため、documents.pdf_path IS NOT NULL の
-行しかヒットしない。
+Only route A (generated) is searched. Rows are added to documents_fts only when
+generation succeeds (once pdf_path is set), so only rows with
+documents.pdf_path IS NOT NULL can match.
 """
 
 from fastapi import APIRouter, Depends
@@ -28,8 +28,8 @@ def search_documents(q: str = "", current_user: User = Depends(get_current_user)
     if not query:
         return []
 
-    # FTS5 の特殊構文（"-", "*", 二重引用符等）による MATCH 構文エラーを避けるため、
-    # クエリ全体を1つのフレーズとして扱う。
+    # Treat the whole query as one phrase to avoid MATCH syntax errors caused by
+    # FTS5 special syntax ("-", "*", double quotes, etc.).
     escaped = query.replace('"', '""')
     match_expr = f'"{escaped}"'
 

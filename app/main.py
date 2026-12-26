@@ -30,7 +30,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         with watch_shared(shared_dir):
             yield
     else:
-        logger.warning("shared_dir が存在しないため、shared/ の監視をスキップします: %s", shared_dir)
+        logger.warning("shared_dir does not exist; skipping the shared/ watcher: %s", shared_dir)
         yield
 
 

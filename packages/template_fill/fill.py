@@ -1,4 +1,4 @@
-"""テンプレート Excel への値の流し込み。"""
+"""Filling values into a template Excel file."""
 
 from collections.abc import Mapping
 from pathlib import Path
@@ -9,7 +9,7 @@ from .mapping import TemplateMapping
 
 
 class FillError(ValueError):
-    """入力データとマッピングの不整合、テンプレート不備の場合に送出する。"""
+    """Raised when input data and mapping disagree, or the template is defective."""
 
 
 def fill_template(
@@ -17,9 +17,9 @@ def fill_template(
     data: Mapping[str, object],
     output_path: Path,
 ) -> Path:
-    """マッピングに従いテンプレートへ data を流し込み、output_path に xlsx を保存する。
+    """Fill data into the template per the mapping and save the xlsx to output_path.
 
-    マッピング側の全フィールドが必須。data 側の未知キーも typo 検出のためエラーにする。
+    Every field in the mapping is required. Unknown keys in data are also errors, to catch typos.
     """
     unknown = sorted(set(data) - set(mapping.fields))
     if unknown:

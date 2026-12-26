@@ -1,6 +1,6 @@
-"""ファイル一覧 API。
+"""File listing API.
 
-ルートA（generated_dir）とルートB（shared_dir）配下の PDF をまとめて列挙する。
+Lists the PDFs under route A (generated_dir) and route B (shared_dir) together.
 """
 
 from datetime import datetime, timezone
@@ -27,7 +27,7 @@ class FileEntry(BaseModel):
 
 
 def _is_visible(path: Path) -> bool:
-    """Office のロックファイル（~$*）や隠しファイルを除外する。"""
+    """Exclude Office lock files (~$*) and hidden files."""
     return not path.name.startswith("~$") and not path.name.startswith(".")
 
 
