@@ -49,3 +49,11 @@ PDF conversion is delegated to a Gotenberg container over HTTP (no LibreOffice s
 Always do these before a PR:
 1. Syntax-check changed `.py` files with `python -m py_compile {file}`
 2. If you changed `.ts` / `.tsx`: `npm run typecheck`
+
+## Guarantees
+
+What the public functions and classes of `packages/` and the exceptions they raise (`fill_template`, `load_mapping`, `CellRef`, `is_target`, `PendingQueue`, `watching`), `main` in each `cli.py`, and the HTTP endpoints in `app/api/` promise is written as `# Guarantee: <one English sentence>` right before the test that holds it. The contents of `examples/mansion/`, the look of the frontend (checked by eye), screen behavior checked by hand, type checks, and the behavior of external libraries themselves are not guarantees.
+
+- Before adding, changing or removing a guarantee, put the English sentence and its Japanese translation in the issue's 保証 section and get the user's approval
+- After editing the comments, regenerate `docs/guarantees.md` with `python3 .claude/scripts/guarantees.py list --write`. Do not edit it by hand
+- Before committing, run `python3 .claude/scripts/guarantees.py changed` and ask the user about any existing guarantee it reports that was not approved

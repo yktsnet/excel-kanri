@@ -17,6 +17,9 @@ def mapping_file(tmp_path: Path) -> Path:
     return path
 
 
+# Guarantee: main(argv) of packages.template_fill reads the mapping YAML and the data JSON, and outputs a file whose cells are written by fill_template.
+# Guarantee: template_fill main prints the path of the output file to standard output.
+# Guarantee: template_fill main returns 0 on success.
 def test_main_writes_output_and_prints_path(
     tmp_path: Path, mapping_file: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
@@ -31,6 +34,7 @@ def test_main_writes_output_and_prints_path(
     assert load_workbook(output).active["B3"].value == "山田 太郎"
 
 
+# Guarantee: template_fill main reads JSON from standard input when - is passed as data.
 def test_main_reads_data_from_stdin(
     tmp_path: Path,
     mapping_file: Path,
@@ -45,6 +49,8 @@ def test_main_reads_data_from_stdin(
     assert output.exists()
 
 
+# Guarantee: template_fill main prints a message to standard error if the root of the data JSON is not an object.
+# Guarantee: template_fill main returns 2 if the root of the data JSON is not an object.
 def test_main_rejects_non_object_data(
     tmp_path: Path, mapping_file: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
@@ -57,6 +63,8 @@ def test_main_rejects_non_object_data(
     assert "must be an object" in capsys.readouterr().err
 
 
+# Guarantee: template_fill main prints a FillError to standard error as "error: {message}".
+# Guarantee: template_fill main returns 2 when a FillError occurs.
 def test_main_reports_fill_error_and_returns_2(
     tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
@@ -76,6 +84,8 @@ def _run_and_capture_error(argv: list[str], capsys: pytest.CaptureFixture[str]) 
     return exit_code, capsys.readouterr().err
 
 
+# Guarantee: template_fill main prints a MappingError to standard error as "error: {message}".
+# Guarantee: template_fill main returns 2 when a MappingError occurs.
 def test_main_reports_mapping_error_and_returns_2(
     tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
@@ -92,6 +102,8 @@ def test_main_reports_mapping_error_and_returns_2(
     assert err.startswith("error: 'template' キー")
 
 
+# Guarantee: template_fill main prints an OSError to standard error as "error: {message}".
+# Guarantee: template_fill main returns 2 when an OSError occurs.
 def test_main_reports_os_error_and_returns_2(
     tmp_path: Path, mapping_file: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
@@ -109,6 +121,8 @@ def test_main_reports_os_error_and_returns_2(
     assert err.strip() == expected
 
 
+# Guarantee: template_fill main prints a json.JSONDecodeError to standard error as "error: {message}".
+# Guarantee: template_fill main returns 2 when a json.JSONDecodeError occurs.
 def test_main_reports_json_decode_error_and_returns_2(
     tmp_path: Path, mapping_file: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
