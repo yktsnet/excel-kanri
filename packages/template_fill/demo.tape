@@ -1,9 +1,9 @@
 # VHS demo: template_fill
-# 生成: リポルートで nix-shell に入り `vhs packages/template_fill/demo.tape`
-# 前提: .venv に requirements.txt がインストール済み
-# 示したいこと: マッピングYAMLの「セル番地: 項目名」に従い、
-#               JSONの値がテンプレートxlsxの該当セルに流し込まれる
-# 尺規範: 10秒以内（仕込みは Hide、長行は Type@ で加速）
+# Generate: enter nix-shell at the repo root, then `vhs packages/template_fill/demo.tape`
+# Requires: requirements.txt installed in .venv
+# Shows: following the "cell address: field name" entries of the mapping YAML,
+#        JSON values are filled into those cells of the template xlsx
+# Length rule: within 10 s (Hide the setup, speed up long lines with Type@)
 
 Output packages/template_fill/demo.gif
 

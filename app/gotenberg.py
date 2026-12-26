@@ -1,7 +1,7 @@
-"""Gotenberg クライアント。LibreOffice ルートで Office ファイルを PDF に変換する。
+"""Gotenberg client. Converts Office files to PDF via the LibreOffice route.
 
-`convert_to_pdf(src, dest)` のシグネチャは、後続 Issue で
-`packages.watch_convert` の変換関数として注入する前提に合わせてある。
+The `convert_to_pdf(src, dest)` signature is designed to be injected as the
+converter of `packages.watch_convert` in a later Issue.
 """
 
 from pathlib import Path
@@ -12,11 +12,11 @@ from app.config import settings
 
 
 class GotenbergError(RuntimeError):
-    """Gotenberg への変換リクエストが失敗した場合に送出する。"""
+    """Raised when a conversion request to Gotenberg fails."""
 
 
 def convert_to_pdf(src: Path, dest: Path) -> None:
-    """src（xlsx 等）を Gotenberg の LibreOffice ルートで pdf に変換し dest に保存する。"""
+    """Convert src (xlsx etc.) to pdf via Gotenberg's LibreOffice route and save it to dest."""
     url = f"{settings.gotenberg_url.rstrip('/')}/forms/libreoffice/convert"
 
     with src.open("rb") as f:

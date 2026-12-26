@@ -1,4 +1,4 @@
-# 入居申込書のフィールド → セル対応
+# Field -> cell mapping for the move-in application form
 template: ../templates/move-in.xlsx
 fields:
   applicant_name: B3

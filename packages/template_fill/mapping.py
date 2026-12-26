@@ -1,10 +1,10 @@
-"""マッピング YAML の読み込み・検証。
+"""Loading and validating mapping YAML.
 
-YAML スキーマ:
+YAML schema:
 
-    template: templates/example.xlsx   # マッピングファイルからの相対パス
+    template: templates/example.xlsx   # path relative to the mapping file
     fields:
-      field_name: B3                   # セル番地。"Sheet2!B3" でシート指定
+      field_name: B3                   # cell address; "Sheet2!B3" selects a sheet
 """
 
 import re
@@ -17,7 +17,7 @@ CELL_PATTERN = re.compile(r"^[A-Z]{1,3}[1-9][0-9]*$")
 
 
 class MappingError(ValueError):
-    """マッピング YAML が不正な場合に送出する。"""
+    """Raised when a mapping YAML is invalid."""
 
 
 @dataclass(frozen=True)
@@ -47,7 +47,7 @@ class TemplateMapping:
 
 
 def load_mapping(path: Path) -> TemplateMapping:
-    """マッピング YAML を読み込み検証する。template はファイル位置からの相対で解決する。"""
+    """Load and validate a mapping YAML. template is resolved relative to the file's location."""
     try:
         raw = yaml.safe_load(path.read_text(encoding="utf-8"))
     except yaml.YAMLError as exc:

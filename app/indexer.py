@@ -1,7 +1,7 @@
-"""ルートA（generated）の生成書類を FTS5 全文検索インデックスへ登録する。
+"""Register route A (generated) documents in the FTS5 full-text search index.
 
-documents.fields_json（Web UI から送信された入力項目の JSON）を
-「値のスペース連結テキスト」に変換し、documents_fts へ INSERT する。
+Turns documents.fields_json (JSON of the input fields sent from the Web UI)
+into "space-joined values" text and INSERTs it into documents_fts.
 """
 
 import json

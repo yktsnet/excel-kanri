@@ -54,7 +54,7 @@ def test_main_rejects_non_object_data(
     exit_code = cli_module.main([str(mapping_file), str(data), "-o", str(tmp_path / "o.xlsx")])
 
     assert exit_code == 2
-    assert "ルートはオブジェクト" in capsys.readouterr().err
+    assert "must be an object" in capsys.readouterr().err
 
 
 def test_main_reports_fill_error_and_returns_2(

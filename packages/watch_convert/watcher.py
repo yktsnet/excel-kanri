@@ -1,8 +1,8 @@
-"""ディレクトリ監視 + デバウンス + 変換関数（注入）の実行。
+"""Directory watching + debouncing + running an (injected) converter.
 
-Excel の保存は短時間に複数のファイルイベントを発生させるため、
-最後のイベントから debounce 秒間静かになったファイルだけを変換に回す。
-変換処理そのもの（Gotenberg 呼び出し等）はこのモジュールは知らない。
+Saving an Excel file fires several file events in a short time, so only files that
+have been quiet for debounce seconds since the last event are passed to conversion.
+This module knows nothing about the conversion itself (Gotenberg calls etc.).
 """
 
 import logging
@@ -21,7 +21,7 @@ Converter = Callable[[Path], None]
 
 
 def is_target(path: Path, suffixes: tuple[str, ...]) -> bool:
-    """変換対象か判定する。Office のロックファイル（~$*）や隠しファイルは除外。"""
+    """Whether path is a conversion target. Office lock files (~$*) and hidden files are excluded."""
     name = path.name
     if name.startswith("~$") or name.startswith("."):
         return False
@@ -29,7 +29,7 @@ def is_target(path: Path, suffixes: tuple[str, ...]) -> bool:
 
 
 class PendingQueue:
-    """イベントを記録し、debounce 秒間イベントが途絶えたパスを取り出すキュー。"""
+    """Queue that records events and pops paths with no events for debounce seconds."""
 
     def __init__(
         self,
@@ -85,13 +85,13 @@ def watching(
     debounce_seconds: float = 1.0,
     poll_interval: float = 0.2,
 ) -> Iterator[threading.Event]:
-    """directory を監視し、静定したファイルを convert に渡すワーカーを起動する。
+    """Watch directory and start a worker that passes settled files to convert.
 
-    with ブロックを抜けると監視を停止する。yield される Event を set しても停止できる。
-    convert の例外はログに記録し、監視は継続する。
+    Watching stops on leaving the with block; setting the yielded Event also stops the worker.
+    Exceptions from convert are logged and watching continues.
     """
     if not directory.is_dir():
-        raise ValueError(f"監視対象がディレクトリではありません: {directory}")
+        raise ValueError(f"Watch target is not a directory: {directory}")
 
     queue = PendingQueue(debounce_seconds)
     stop = threading.Event()
@@ -106,7 +106,7 @@ def watching(
                 try:
                     convert(path)
                 except Exception:
-                    logger.exception("変換に失敗しました: %s", path)
+                    logger.exception("conversion failed: %s", path)
             stop.wait(poll_interval)
 
     worker = threading.Thread(target=drain, daemon=True)

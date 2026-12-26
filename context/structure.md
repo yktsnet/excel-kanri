@@ -1,67 +1,67 @@
 # Structure
 
-## 3層構成
+## Three layers
 
-- `packages/`: 汎用モジュール。app に依存せず、ドメイン語彙（マンション・入居等）を含まない。外部依存（Gotenberg・パス・時刻）は引数で注入する
-- `app/`: FastAPI + React。packages を組み立てた Web アプリ（これも汎用）
-- `examples/mansion/`: 適用例。マンション管理のテンプレート Excel・YAML マッピング・シードデータはここにのみ置く
+- `packages/`: general-purpose modules. They do not depend on app and contain no domain vocabulary (condominium, move-in, etc.). External dependencies (Gotenberg, paths, time) are injected as arguments
+- `app/`: FastAPI + React. The web app assembled from packages (also general-purpose)
+- `examples/mansion/`: example application. Condominium management template Excel files, YAML mappings and seed data live only here
 
-## ディレクトリ構成（予定）
+## Directory layout (planned)
 
 ```
 excel-kanri/
-├── packages/               # 汎用モジュール（app を import しない）
-│   ├── template_fill/      # YAML マッピング + データ → openpyxl で xlsx 生成
-│   │   ├── mapping.py      # マッピング YAML の読み込み・検証
-│   │   ├── fill.py         # テンプレート流し込み
-│   │   ├── cli.py          # python -m packages.template_fill（VHS デモ対象）
-│   │   └── demo.tape       # VHS デモスクリプト
-│   └── watch_convert/      # ディレクトリ監視 → 変換関数（注入）実行
-│       ├── watcher.py      # watchdog によるファイル監視 + デバウンス
-│       ├── cli.py          # python -m packages.watch_convert（VHS デモ対象）
+├── packages/               # general-purpose modules (never import app)
+│   ├── template_fill/      # YAML mapping + data -> xlsx via openpyxl
+│   │   ├── mapping.py      # load and validate mapping YAML
+│   │   ├── fill.py         # fill the template
+│   │   ├── cli.py          # python -m packages.template_fill (VHS demo target)
+│   │   └── demo.tape       # VHS demo script
+│   └── watch_convert/      # directory watch -> run (injected) converter
+│       ├── watcher.py      # file watching with watchdog + debounce
+│       ├── cli.py          # python -m packages.watch_convert (VHS demo target)
 │       └── demo.tape
-├── tests/                  # packages/ のユニットテスト（pytest。src をミラー）
-├── app/                    # Python バックエンド（FastAPI）
-│   ├── main.py             # エントリポイント・ルーター登録
-│   ├── gotenberg.py        # Gotenberg クライアント（packages へ注入する変換関数）
-│   ├── indexer.py          # SQLite FTS5 インデックス管理（ルートA）
-│   └── api/                # FastAPI ルーター
+├── tests/                  # unit tests for packages/ (pytest; mirrors src)
+├── app/                    # Python backend (FastAPI)
+│   ├── main.py             # entry point, router registration
+│   ├── gotenberg.py        # Gotenberg client (converter injected into packages)
+│   ├── indexer.py          # SQLite FTS5 index management (route A)
+│   └── api/                # FastAPI routers
 │       ├── auth.py         # POST /api/auth/login, GET /api/auth/me
-│       ├── generate.py     # POST /api/generate（書類生成。editor 限定）
-│       ├── files.py        # GET /api/files（ファイル一覧）
-│       ├── pdf.py          # GET /api/pdf/{path}（PDF ストリーム配信）
-│       └── search.py       # GET /api/search（FTS5 検索）
+│       ├── generate.py     # POST /api/generate (document generation; editor only)
+│       ├── files.py        # GET /api/files (file list)
+│       ├── pdf.py          # GET /api/pdf/{path} (PDF streaming)
+│       └── search.py       # GET /api/search (FTS5 search)
 ├── frontend/               # React + Vite
 │   ├── src/
 │   │   ├── components/
 │   │   └── api/
-│   └── dist/               # ビルド成果物（gitignore）
+│   └── dist/               # build output (gitignored)
 ├── examples/
-│   └── mansion/            # マンション管理の適用例（架空様式のみ。実テンプレは置かない）
-│       ├── templates/      # 書類種別ごとのテンプレート Excel
-│       ├── mapping/        # 書類種別ごとのフィールド→セルマッピング（YAML）
-│       └── seed/           # DEMO_MODE 用シードデータ
-├── generated/              # ルートA の生成物（.xlsx / .pdf。gitignore）
-├── shared/                 # ルートB の共有フォルダ（watchdog 監視対象。gitignore）
-├── docker-compose.yml      # app + Gotenberg（DEMO_MODE 一発起動）
+│   └── mansion/            # condominium management example (fictitious forms only; no real templates)
+│       ├── templates/      # template Excel per document type
+│       ├── mapping/        # field -> cell mapping per document type (YAML)
+│       └── seed/           # seed data for DEMO_MODE
+├── generated/              # route A output (.xlsx / .pdf; gitignored)
+├── shared/                 # route B shared folder (watched by watchdog; gitignored)
+├── docker-compose.yml      # app + Gotenberg (one-command DEMO_MODE startup)
 ├── requirements.txt
 ├── package.json
 └── .env.example
 ```
 
-## データフロー
+## Data flow
 
-### ルートA（Web UI → 書類自動生成）
+### Route A (Web UI -> automatic document generation)
 
-1. 従業員が Web UI から書類種別・入力項目を送信
-2. FastAPI が SQLite にデータを記録
-3. `examples/mansion/mapping/` の YAML に従い `packages.template_fill` がテンプレート Excel に値を流し込み → `generated/` に `.xlsx` 保存
-4. Gotenberg で `.pdf` に変換し `generated/` に保存
-5. Web UI → `GET /api/files` → 一覧表示 → `GET /api/pdf/{path}` → PDFプレビュー・印刷
+1. An employee submits the document type and input fields from the Web UI
+2. FastAPI records the data in SQLite
+3. `packages.template_fill` fills values into the template Excel per the YAML in `examples/mansion/mapping/` -> saves `.xlsx` to `generated/`
+4. Gotenberg converts it to `.pdf`, saved to `generated/`
+5. Web UI -> `GET /api/files` -> list -> `GET /api/pdf/{path}` -> PDF preview and print
 
-### ルートB（共有フォルダ → PDF自動更新）
+### Route B (shared folder -> automatic PDF update)
 
-1. 従業員の Windows PC → `shared/` フォルダへ Excel を配置・保存（本番は Samba 経由）
-2. `packages.watch_convert` が変更（`IN_CLOSE_WRITE`）を検知
-3. 注入された変換関数（Gotenberg クライアント）が `.pdf` を自動更新（同名上書き）
-4. Web UI → `GET /api/files` → 一覧表示 → `GET /api/pdf/{path}` → PDFプレビュー・印刷
+1. From an employee's Windows PC -> place and save Excel files in the `shared/` folder (via Samba in production)
+2. `packages.watch_convert` detects the change (`IN_CLOSE_WRITE`)
+3. The injected converter (Gotenberg client) updates the `.pdf` automatically (same name, overwritten)
+4. Web UI -> `GET /api/files` -> list -> `GET /api/pdf/{path}` -> PDF preview and print

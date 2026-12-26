@@ -1,15 +1,16 @@
-"""DEMO_MODE 用のシードデータ投入。
+"""Seed data loading for DEMO_MODE.
 
-- ユーザー: viewer / editor 各1件。
-- 書類（ルートA）: examples/mansion/seed/documents.json から、ルートAの生成パイプライン
-  （DB記録 → xlsx流し込み → Gotenberg変換 → FTS5インデックス登録）を通して実生成する。
-  空の一覧・空の検索結果でデモが始まらないようにするための処理。
-- 書類（ルートB）: examples/mansion/seed/shared_documents.json から、shared_dir に
-  直接 xlsx/pdf を投入する。ルートBはDB記録を持たない（ファイルシステムが正）ため、
-  DB登録はしない。
+- Users: one viewer and one editor.
+- Documents (route A): really generated from examples/mansion/seed/documents.json
+  through the route A pipeline (DB record -> xlsx fill -> Gotenberg conversion ->
+  FTS5 indexing), so the demo does not start with an empty list and empty search results.
+- Documents (route B): xlsx/pdf are written straight into shared_dir from
+  examples/mansion/seed/shared_documents.json. Route B keeps no DB records (the file
+  system is the source of truth), so nothing is registered in the DB.
 
-Gotenberg 未起動等で PDF 変換が失敗しても、xlsx と DB 記録までで処理を続行し、
-アプリの起動自体は止めない（Gotenberg 起動待ちのための短いリトライは行う）。
+If PDF conversion fails (e.g. Gotenberg is not running), processing continues up to
+the xlsx and DB record and app startup is not stopped (there is a short retry that
+waits for Gotenberg).
 """
 
 import json
@@ -57,22 +58,22 @@ def seed_demo_data() -> None:
 
 
 def seed_demo_documents() -> None:
-    """書類シードを投入する。documents が既に1件でもあれば何もしない（再起動での重複投入を防ぐ）。"""
+    """Load seed documents. No-op if documents has any row (no duplicates on restart)."""
     with db_session() as conn:
         row = conn.execute("SELECT COUNT(*) AS n FROM documents").fetchone()
     if row["n"] > 0:
         return
 
     if not SEED_DOCUMENTS_PATH.is_file():
-        logger.warning("シード書類データが見つかりません: %s", SEED_DOCUMENTS_PATH)
+        logger.warning("Seed document data not found: %s", SEED_DOCUMENTS_PATH)
         return
 
     entries = json.loads(SEED_DOCUMENTS_PATH.read_text(encoding="utf-8"))
     if not entries:
         return
 
-    # docker-compose 起動直後は Gotenberg がまだ受け付けられないことがあるため、
-    # シード投入前に一度だけ短時間待ち合わせる（タイムアウトしてもそのまま続行する）。
+    # Right after docker-compose starts, Gotenberg may not accept requests yet, so
+    # wait briefly once before seeding (continue even if the wait times out).
     _wait_for_gotenberg()
 
     for entry in entries:
@@ -80,10 +81,10 @@ def seed_demo_documents() -> None:
 
 
 def seed_demo_shared_files() -> None:
-    """ルートB（共有フォルダ）のサンプルを shared_dir に直接投入する。
+    """Write route B (shared folder) samples straight into shared_dir.
 
-    shared_dir に既にファイルが1つでもあれば何もしない（再起動での重複投入を防ぐ）。
-    ルートBはDBに記録を持たないため、documents テーブルへの登録は行わない。
+    No-op if shared_dir already holds any file (no duplicates on restart).
+    Route B keeps no DB records, so nothing is added to the documents table.
     """
     shared_dir = Path(settings.shared_dir)
     shared_dir.mkdir(parents=True, exist_ok=True)
@@ -91,7 +92,7 @@ def seed_demo_shared_files() -> None:
         return
 
     if not SEED_SHARED_DOCUMENTS_PATH.is_file():
-        logger.warning("共有フォルダ用シードデータが見つかりません: %s", SEED_SHARED_DOCUMENTS_PATH)
+        logger.warning("Shared folder seed data not found: %s", SEED_SHARED_DOCUMENTS_PATH)
         return
 
     entries = json.loads(SEED_SHARED_DOCUMENTS_PATH.read_text(encoding="utf-8"))
@@ -109,7 +110,7 @@ def _seed_one_shared_file(doc_type: str, filename: str, fields: dict[str, str]) 
     try:
         mapping = load_mapping(mapping_path)
     except MappingError as exc:
-        logger.warning("共有フォルダシード '%s' のマッピング読み込みに失敗しました: %s", filename, exc)
+        logger.warning("Failed to load the mapping for shared folder seed '%s': %s", filename, exc)
         return
 
     shared_dir = Path(settings.shared_dir)
@@ -117,7 +118,7 @@ def _seed_one_shared_file(doc_type: str, filename: str, fields: dict[str, str]) 
     try:
         fill_template(mapping, fields, xlsx_path)
     except FillError as exc:
-        logger.warning("共有フォルダシード '%s' の xlsx 生成に失敗しました: %s", filename, exc)
+        logger.warning("Failed to generate the xlsx for shared folder seed '%s': %s", filename, exc)
         return
 
     pdf_path = shared_dir / f"{filename}.pdf"
@@ -125,7 +126,7 @@ def _seed_one_shared_file(doc_type: str, filename: str, fields: dict[str, str]) 
         convert_to_pdf(xlsx_path, pdf_path)
     except GotenbergError as exc:
         logger.warning(
-            "共有フォルダシード '%s' の PDF 変換に失敗しました（xlsxは保存済み）: %s",
+            "PDF conversion failed for shared folder seed '%s' (xlsx saved): %s",
             filename,
             exc,
         )
@@ -145,7 +146,7 @@ def _wait_for_gotenberg(
         except httpx.HTTPError:
             pass
         time.sleep(interval_seconds)
-    logger.warning("Gotenberg の起動待ちがタイムアウトしました: %s", url)
+    logger.warning("Timed out waiting for Gotenberg to start: %s", url)
 
 
 def _seed_one_document(doc_type: str, fields: dict[str, str]) -> None:
@@ -153,7 +154,7 @@ def _seed_one_document(doc_type: str, fields: dict[str, str]) -> None:
     try:
         mapping = load_mapping(mapping_path)
     except MappingError as exc:
-        logger.warning("シード書類 '%s' のマッピング読み込みに失敗しました: %s", doc_type, exc)
+        logger.warning("Failed to load the mapping for seed document '%s': %s", doc_type, exc)
         return
 
     created_at = datetime.now(timezone.utc).isoformat()
@@ -173,7 +174,7 @@ def _seed_one_document(doc_type: str, fields: dict[str, str]) -> None:
     try:
         fill_template(mapping, fields, xlsx_path)
     except FillError as exc:
-        logger.warning("シード書類 '%s' の xlsx 生成に失敗しました: %s", doc_type, exc)
+        logger.warning("Failed to generate the xlsx for seed document '%s': %s", doc_type, exc)
         return
 
     pdf_path = generated_dir / f"{doc_type}-{doc_id}.pdf"
@@ -183,7 +184,7 @@ def _seed_one_document(doc_type: str, fields: dict[str, str]) -> None:
         pdf_saved = True
     except GotenbergError as exc:
         logger.warning(
-            "シード書類 '%s' の PDF 変換に失敗しました（xlsxは保存済み、起動は継続します）: %s",
+            "PDF conversion failed for seed document '%s' (xlsx saved, startup continues): %s",
             doc_type,
             exc,
         )

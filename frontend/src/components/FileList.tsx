@@ -14,8 +14,8 @@ const SOURCE_LABEL: Record<FileEntry["source"], string> = {
   shared: "⚠ 共有フォルダ",
 };
 
-// shared(ルートB。テーブルに現れない共有フォルダ由来)は amber の強調色で目立たせ、
-// generated(ルートA。テーブルにも現れる)は slate の落ち着いた色にする。
+// shared (route B: from the shared folder, not shown in the table) stands out in amber;
+// generated (route A: also shown in the table) uses a muted slate.
 const SOURCE_BADGE_CLASS: Record<FileEntry["source"], string> = {
   generated: "bg-slate-100 text-slate-700",
   shared: "bg-amber-500 text-white font-semibold",
@@ -38,7 +38,7 @@ export default function FileList({ token, selectedPath, onSelect, refreshSignal 
 
   return (
     <div className="flex h-full flex-col overflow-hidden rounded-lg border border-slate-200 bg-white">
-      {/* SearchBar (Issue 03) をここに載せる */}
+      {/* Mount SearchBar (Issue 03) here */}
       <div className="flex-1 overflow-y-auto">
         {error && <p className="p-4 text-sm text-red-600">{error}</p>}
         {!error && files.length === 0 && (

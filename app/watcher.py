@@ -1,7 +1,7 @@
-"""ルートB: shared/ の監視。
+"""Route B: watching shared/.
 
-packages.watch_convert.watching に app.gotenberg.convert_to_pdf を注入する薄い層。
-変換先は監視対象と同じディレクトリ・同じファイル名の .pdf（上書き）。
+A thin layer that injects app.gotenberg.convert_to_pdf into packages.watch_convert.watching.
+The output is a .pdf with the same name in the same directory as the source (overwritten).
 """
 
 import threading
@@ -20,6 +20,6 @@ def _convert(path: Path) -> None:
 
 @contextmanager
 def watch_shared(directory: Path) -> Iterator[threading.Event]:
-    """directory（shared/）を監視し、Excel 保存を検知したら同名 .pdf に変換する。"""
+    """Watch directory (shared/) and convert a saved Excel file to a same-named .pdf."""
     with watching(directory, _convert) as stop:
         yield stop
