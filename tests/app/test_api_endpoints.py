@@ -45,6 +45,7 @@ VIEWER = auth_header("viewer@example.com", "viewer")
 EDITOR = auth_header("editor@example.com", "editor")
 
 
+# Guarantee: POST /api/auth/login issues a token for valid credentials.
 def test_login_issues_token_for_valid_credentials(client: TestClient) -> None:
     response = client.post(
         "/api/auth/login", json={"email": "editor@example.com", "password": "editor-pass"}
@@ -56,6 +57,7 @@ def test_login_issues_token_for_valid_credentials(client: TestClient) -> None:
     assert payload["sub"] == "editor@example.com"
 
 
+# Guarantee: POST /api/auth/login returns 401 for invalid credentials.
 @pytest.mark.parametrize(
     ("email", "password"),
     [("editor@example.com", "wrong-pass"), ("nobody@example.com", "editor-pass")],
@@ -67,6 +69,7 @@ def test_login_rejects_invalid_credentials_with_401(
     assert response.status_code == 401
 
 
+# Guarantee: For each mapping YAML, GET /api/documents/types returns the file name without its extension as doc_type, and fields in the order of the mapping.
 def test_document_types_lists_doc_types_and_field_order(
     client: TestClient, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -89,6 +92,7 @@ def test_document_types_lists_doc_types_and_field_order(
     ]
 
 
+# Guarantee: POST /api/generate returns 403 to a viewer (it is limited to editors).
 def test_generate_rejects_viewer_with_403(client: TestClient) -> None:
     response = client.post(
         "/api/generate", json={"doc_type": "move-in", "fields": {}}, headers=VIEWER
@@ -96,6 +100,7 @@ def test_generate_rejects_viewer_with_403(client: TestClient) -> None:
     assert response.status_code == 403
 
 
+# Guarantee: POST /api/generate returns 404 for an unknown doc_type.
 def test_generate_returns_404_for_unknown_doc_type(
     client: TestClient, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -109,6 +114,8 @@ def test_generate_returns_404_for_unknown_doc_type(
     assert response.status_code == 404
 
 
+# Guarantee: GET /api/search returns the documents that match the query using FTS5.
+# Guarantee: GET /api/search does not return documents whose pdf_path is NULL.
 def test_search_returns_only_matching_documents_with_pdf(client: TestClient) -> None:
     rows = [
         ("move-in", {"family": "山田", "given": "太郎"}, "generated/move-in-1.pdf"),
@@ -138,6 +145,7 @@ def _write_pdf(path: Path) -> None:
     path.write_bytes(b"%PDF-1.4 dummy")
 
 
+# Guarantee: GET /api/files returns a list of the PDFs under generated and shared.
 def test_files_lists_pdfs_under_generated_and_shared(client: TestClient, tmp_path: Path) -> None:
     _write_pdf(tmp_path / "generated" / "a.pdf")
     _write_pdf(tmp_path / "shared" / "sub" / "b.pdf")
@@ -148,6 +156,7 @@ def test_files_lists_pdfs_under_generated_and_shared(client: TestClient, tmp_pat
     assert sorted(f["path"] for f in response.json()) == ["generated/a.pdf", "shared/sub/b.pdf"]
 
 
+# Guarantee: GET /api/pdf/{path} serves the target PDF as application/pdf.
 def test_pdf_serves_file_as_pdf(client: TestClient, tmp_path: Path) -> None:
     _write_pdf(tmp_path / "shared" / "b.pdf")
 
@@ -158,6 +167,7 @@ def test_pdf_serves_file_as_pdf(client: TestClient, tmp_path: Path) -> None:
     assert response.content == b"%PDF-1.4 dummy"
 
 
+# Guarantee: GET /api/pdf/{path} rejects a path pointing outside the target directory (path traversal) with 404.
 def test_pdf_rejects_path_traversal_with_404(client: TestClient, tmp_path: Path) -> None:
     _write_pdf(tmp_path / "generated" / "a.pdf")
     _write_pdf(tmp_path / "secret.pdf")

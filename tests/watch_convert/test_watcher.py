@@ -6,6 +6,11 @@ import pytest
 from packages.watch_convert import PendingQueue, is_target, watching
 
 
+# Guarantee: is_target(path, extensions) returns True if the extension is included in extensions.
+# Guarantee: is_target returns False if the extension is not included in extensions.
+# Guarantee: is_target does not distinguish between uppercase and lowercase file extensions.
+# Guarantee: is_target returns False if the file name starts with "~$".
+# Guarantee: is_target returns False if the file name starts with ".".
 @pytest.mark.parametrize(
     ("name", "expected"),
     [
@@ -20,6 +25,10 @@ def test_is_target(name: str, expected: bool) -> None:
     assert is_target(Path("/shared") / name, (".xlsx",)) is expected
 
 
+# Guarantee: is_target(path, extensions) returns True if the extension is included in extensions.
+# Guarantee: is_target returns False if the extension is not included in extensions.
+# Guarantee: is_target does not distinguish between uppercase and lowercase file extensions.
+# Guarantee: is_target accepts multiple extensions in extensions.
 @pytest.mark.parametrize(
     ("name", "expected"),
     [
@@ -41,6 +50,9 @@ class FakeClock:
         return self.value
 
 
+# Guarantee: pop_ready() does not return a path registered with PendingQueue.mark(path) until debounce_seconds has passed.
+# Guarantee: If the same path is passed to mark() again during the debounce period, PendingQueue restarts the waiting time.
+# Guarantee: PendingQueue.pop_ready() never returns a path again once it has returned it.
 def test_pending_queue_debounces_until_quiet() -> None:
     clock = FakeClock()
     queue = PendingQueue(debounce_seconds=1.0, now=clock)
@@ -59,6 +71,7 @@ def test_pending_queue_debounces_until_quiet() -> None:
     assert queue.pop_ready() == []  # popped paths do not reappear
 
 
+# Guarantee: watching(directory, on_convert, ...) calls on_convert for a target file when it is created in directory.
 def test_watching_converts_new_file(tmp_path: Path) -> None:
     converted: list[Path] = []
 
@@ -72,6 +85,7 @@ def test_watching_converts_new_file(tmp_path: Path) -> None:
     assert [p.name for p in converted] == ["a.xlsx"]
 
 
+# Guarantee: watching calls on_convert for a file that already exists in directory when that file is saved again.
 def test_watching_converts_resaved_existing_file(tmp_path: Path) -> None:
     target = tmp_path / "a.xlsx"
     target.write_bytes(b"before")
@@ -87,6 +101,7 @@ def test_watching_converts_resaved_existing_file(tmp_path: Path) -> None:
     assert [p.name for p in converted] == ["a.xlsx"]
 
 
+# Guarantee: watching keeps watching even if on_convert raises an exception, and calls on_convert for other files.
 def test_watching_survives_converter_error(tmp_path: Path) -> None:
     converted: list[Path] = []
 
@@ -106,12 +121,14 @@ def test_watching_survives_converter_error(tmp_path: Path) -> None:
     assert [p.name for p in converted] == ["good.xlsx"]
 
 
+# Guarantee: watching raises ValueError if the directory to watch does not exist.
 def test_watching_rejects_non_directory(tmp_path: Path) -> None:
     with pytest.raises(ValueError):
         with watching(tmp_path / "missing", lambda p: None):
             pass
 
 
+# Guarantee: watching picks up files that have finished debouncing every poll_interval (it calls on_convert at the next poll_interval, not immediately after the debounce ends).
 def test_watching_respects_poll_interval(tmp_path: Path) -> None:
     converted: list[Path] = []
 

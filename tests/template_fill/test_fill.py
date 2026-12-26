@@ -24,6 +24,11 @@ def make_mapping(template: Path, fields: dict[str, CellRef]) -> TemplateMapping:
     return TemplateMapping(template=template, fields=fields)
 
 
+# Guarantee: fill_template(mapping, data, output) writes the value of a cell reference that has no sheet (sheet=None) to the active sheet.
+# Guarantee: fill_template writes the value of a cell reference that has a sheet name to that sheet.
+# Guarantee: fill_template saves the written workbook to output.
+# Guarantee: fill_template returns output.
+# Guarantee: fill_template creates the parent directory of output, if it does not exist, before saving.
 def test_fill_template_writes_values(template: Path, tmp_path: Path) -> None:
     mapping = make_mapping(
         template,
@@ -43,12 +48,14 @@ def test_fill_template_writes_values(template: Path, tmp_path: Path) -> None:
     assert workbook["Detail"]["D5"].value == 101
 
 
+# Guarantee: fill_template raises FillError with a message containing "マッピングに存在しない" if data has a field that is not in mapping.
 def test_fill_template_rejects_unknown_field(template: Path, tmp_path: Path) -> None:
     mapping = make_mapping(template, {"name": CellRef(sheet=None, cell="B3")})
     with pytest.raises(FillError, match="マッピングに存在しない"):
         fill_template(mapping, {"name": "x", "nmae": "y"}, tmp_path / "o.xlsx")
 
 
+# Guarantee: fill_template raises FillError with a message containing "必須フィールド" if a required field of mapping is missing from data.
 def test_fill_template_rejects_missing_field(template: Path, tmp_path: Path) -> None:
     mapping = make_mapping(
         template,
@@ -58,12 +65,14 @@ def test_fill_template_rejects_missing_field(template: Path, tmp_path: Path) -> 
         fill_template(mapping, {"name": "x"}, tmp_path / "o.xlsx")
 
 
+# Guarantee: fill_template raises FillError with a message containing "シート '{sheet name}'" if a sheet name referenced by mapping is not in the template.
 def test_fill_template_rejects_unknown_sheet(template: Path, tmp_path: Path) -> None:
     mapping = make_mapping(template, {"name": CellRef(sheet="Nope", cell="B3")})
     with pytest.raises(FillError, match="シート 'Nope'"):
         fill_template(mapping, {"name": "x"}, tmp_path / "o.xlsx")
 
 
+# Guarantee: fill_template raises FillError with a message containing "テンプレートが見つかりません" if the template file does not exist.
 def test_fill_template_rejects_missing_template(tmp_path: Path) -> None:
     mapping = make_mapping(tmp_path / "none.xlsx", {"name": CellRef(sheet=None, cell="B3")})
     with pytest.raises(FillError, match="テンプレートが見つかりません"):

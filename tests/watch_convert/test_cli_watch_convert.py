@@ -12,11 +12,16 @@ class _ImmediateInterrupt:
         raise KeyboardInterrupt
 
 
+# Guarantee: watch_convert main returns 2 if the directory to watch does not exist.
 def test_main_returns_2_for_missing_directory(tmp_path: Path) -> None:
     exit_code = cli_module.main([str(tmp_path / "missing"), "--exec", "echo {src}"])
     assert exit_code == 2
 
 
+# Guarantee: main(argv) of packages.watch_convert passes directory to watching as is.
+# Guarantee: watch_convert main passes the value of --suffix to watching.
+# Guarantee: watch_convert main passes the value of --debounce to watching.
+# Guarantee: watch_convert main returns 0 when it receives KeyboardInterrupt while watching.
 def test_main_forwards_suffix_and_debounce_and_stops_on_interrupt(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -44,6 +49,8 @@ def test_main_forwards_suffix_and_debounce_and_stops_on_interrupt(
     }
 
 
+# Guarantee: The conversion function that watch_convert main passes to watching makes the target path relative to the current directory.
+# Guarantee: The conversion function that watch_convert main passes to watching runs, with subprocess.run, the --exec command with {src} replaced by that path.
 def test_convert_relativizes_path_and_runs_command(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -71,6 +78,8 @@ def test_convert_relativizes_path_and_runs_command(
     assert calls == [["echo", "a.xlsx"]]
 
 
+# Guarantee: watch_convert main passes (".xlsx",) to watching if --suffix is not specified.
+# Guarantee: watch_convert main passes 1.0 to watching if --debounce is not specified.
 def test_main_defaults_suffix_and_debounce(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
