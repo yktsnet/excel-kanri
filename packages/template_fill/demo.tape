@@ -3,7 +3,7 @@
 # Requires: requirements.txt installed in .venv
 # Shows: following the "cell address: field name" entries of the mapping YAML,
 #        JSON values are filled into those cells of the template xlsx
-# Length rule: within 10 s (Hide the setup, speed up long lines with Type@)
+# Length rule: 10 s at most (Hide the setup, type long lines faster with Type@)
 
 Output packages/template_fill/demo.gif
 

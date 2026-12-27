@@ -1,7 +1,7 @@
-"""PDF delivery API.
+"""PDF serving API.
 
-It is referenced from an iframe src, so besides the Authorization header it also
-accepts authentication via a `?token=` query (get_current_user in app/deps.py
+PDFs are loaded through an iframe src, so besides the Authorization header this
+also accepts authentication via a `?token=` query (get_current_user in app/deps.py
 reads only the header, so the equivalent logic lives here).
 To prevent path traversal, verify that the resolved real path is under the target directory.
 """

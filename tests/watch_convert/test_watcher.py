@@ -134,7 +134,7 @@ def test_watching_respects_poll_interval(tmp_path: Path) -> None:
 
     with watching(tmp_path, converted.append, debounce_seconds=0.05, poll_interval=1.0):
         (tmp_path / "a.xlsx").write_bytes(b"dummy")
-        time.sleep(0.3)  # past debounce but under poll_interval (1.0s)
+        time.sleep(0.3)  # debounce is over, but poll_interval (1.0s) is not
         assert converted == []
 
         deadline = time.monotonic() + 5.0

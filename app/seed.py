@@ -1,7 +1,7 @@
-"""Seed data loading for DEMO_MODE.
+"""Seed data for DEMO_MODE.
 
 - Users: one viewer and one editor.
-- Documents (route A): really generated from examples/mansion/seed/documents.json
+- Documents (route A): actually generated from examples/mansion/seed/documents.json
   through the route A pipeline (DB record -> xlsx fill -> Gotenberg conversion ->
   FTS5 indexing), so the demo does not start with an empty list and empty search results.
 - Documents (route B): xlsx/pdf are written straight into shared_dir from
@@ -58,7 +58,7 @@ def seed_demo_data() -> None:
 
 
 def seed_demo_documents() -> None:
-    """Load seed documents. No-op if documents has any row (no duplicates on restart)."""
+    """Load seed documents. No-op if the documents table has rows (no duplicates on restart)."""
     with db_session() as conn:
         row = conn.execute("SELECT COUNT(*) AS n FROM documents").fetchone()
     if row["n"] > 0:

@@ -29,7 +29,7 @@ def is_target(path: Path, suffixes: tuple[str, ...]) -> bool:
 
 
 class PendingQueue:
-    """Queue that records events and pops paths with no events for debounce seconds."""
+    """Queue that records events and pops paths that had none for debounce seconds."""
 
     def __init__(
         self,

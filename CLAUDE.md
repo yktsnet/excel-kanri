@@ -2,7 +2,7 @@
 
 "A toolkit that retrofits web input, PDF viewing and search onto an existing Excel workflow." Condominium management is the first application; domain-specific items (template Excel files, YAML mappings, seeds) live only in `examples/mansion/`. Do not bring domain vocabulary into `packages/` (general-purpose modules) or `app/` (assembly). Never put a client's real templates in the repo.
 
-The whole repo is to be made public once the MVP is done. It is distributed as a "reference implementation you clone and use" (PyPI is not a goal). Demos are shown not with a permanent URL but with each module's VHS GIF (`.tape` included) plus a one-command `docker compose` startup.
+The plan is to make the whole repo public once the MVP is done. It is distributed as a "reference implementation you clone and use" (PyPI is not a goal). There is no permanent demo URL; demos are each module's VHS GIF (`.tape` included) and a one-command `docker compose` startup.
 
 ## Commands
 
@@ -56,7 +56,7 @@ Always do these before a PR:
 
 ## Guarantees
 
-What the public functions and classes of `packages/` and the exceptions they raise (`fill_template`, `load_mapping`, `CellRef`, `is_target`, `PendingQueue`, `watching`), `main` in each `cli.py`, and the HTTP endpoints in `app/api/` promise is written as `# Guarantee: <one English sentence>` right before the test that holds it. The contents of `examples/mansion/`, the look of the frontend (checked by eye), screen behavior checked by hand, type checks, and the behavior of external libraries themselves are not guarantees.
+A guarantee is a promise made by the public functions and classes of `packages/` and the exceptions they raise (`fill_template`, `load_mapping`, `CellRef`, `is_target`, `PendingQueue`, `watching`), by `main` in each `cli.py`, or by the HTTP endpoints in `app/api/`. Write each one as `# Guarantee: <one English sentence>` right before the test that holds it. The contents of `examples/mansion/`, the look of the frontend (checked by eye), screen behavior checked by hand, type checks, and the behavior of external libraries themselves are not guarantees.
 
 - Before adding, changing or removing a guarantee, put the English sentence and its Japanese translation in the issue's 保証 section and get the user's approval
 - After editing the comments, regenerate `docs/guarantees.md` with `python3 .claude/scripts/guarantees.py list --write`. Do not edit it by hand
