@@ -1,6 +1,3 @@
-@context/conventions.md
-@context/structure.md
-
 ## What this repo is
 
 "A toolkit that retrofits web input, PDF viewing and search onto an existing Excel workflow." Condominium management is the first application; domain-specific items (template Excel files, YAML mappings, seeds) live only in `examples/mansion/`. Do not bring domain vocabulary into `packages/` (general-purpose modules) or `app/` (assembly). Never put a client's real templates in the repo.
@@ -43,6 +40,13 @@ PDF conversion is delegated to a Gotenberg container over HTTP (no LibreOffice s
 - Route B: an Excel file placed or saved in the `shared/` folder -> detected by watchdog -> PDF conversion with Gotenberg (same name, overwritten)
 
 **Auth**: JWT (two roles: viewer / editor). `DEMO_MODE=true` enables the demo login screen and seed data.
+
+## Conventions
+
+- Add type annotations in Python. No `any` in TypeScript
+- Read external API keys and connection settings from `.env` (see `.env.example`)
+- Put shadcn/ui components under `src/components/ui/` and custom components directly in `src/components/`
+- Write Tailwind classes directly in JSX. Do not create separate style files
 
 ## 検証手段
 
