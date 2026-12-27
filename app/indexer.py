@@ -1,7 +1,7 @@
 """Register route A (generated) documents in the FTS5 full-text search index.
 
-Turns documents.fields_json (JSON of the input fields sent from the Web UI)
-into "space-joined values" text and INSERTs it into documents_fts.
+Joins the values in documents.fields_json (JSON of the input fields sent from the
+Web UI) with spaces and INSERTs the text into documents_fts.
 """
 
 import json

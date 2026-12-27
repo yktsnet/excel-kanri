@@ -3,9 +3,9 @@
 # Requires: requirements.txt installed in .venv
 # Shows: saves into a directory are detected, rapid saves are debounced, and an
 #        arbitrary command runs just once after things settle
-# Note: the real conversion (Gotenberg call) is app/'s job. A self-contained exec
+# Note: app/ does the real conversion (the Gotenberg call). A self-contained exec
 #       command shows only this module's part: detection and debouncing.
-# Length rule: within 10 s (Hide the setup, speed up long lines with Type@)
+# Length rule: 10 s at most (Hide the setup, type long lines faster with Type@)
 
 Output packages/watch_convert/demo.gif
 

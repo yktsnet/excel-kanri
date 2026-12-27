@@ -1,4 +1,4 @@
-"""Record the excel-kanri app demo: login → create modal → generate → automatic preview → search
+"""Record the excel-kanri app demo: login → new document modal → generate → automatic preview → search
 
 To regenerate (run at the repo root, with the app running on :8000 through docker compose up -d --build):
   nix-shell -p python3Packages.playwright playwright-driver.browsers --run \
@@ -35,7 +35,7 @@ with sync_playwright() as p:
     page.wait_for_selector("text=としてログイン中")
     time.sleep(1.8)
 
-    # Create modal
+    # New document modal
     page.click("button:has-text('新規作成')")
     page.wait_for_selector("text=書類生成")
     time.sleep(1.0)

@@ -11,7 +11,7 @@ The Web App's API list, environment variables, and standalone use of the CLIs un
 | Login | - | `POST /api/auth/login` |
 | List document types | viewer / editor | `GET /api/documents/types` |
 | Generate document (xlsx + pdf) | editor only | `POST /api/generate` |
-| Route A structured list (for the table view; PDF-ready only) | viewer / editor | `GET /api/documents` |
+| Route A structured list (for the table view; only rows with a PDF) | viewer / editor | `GET /api/documents` |
 | List files (generated + shared) | viewer / editor | `GET /api/files` |
 | Serve PDF | viewer / editor | `GET /api/pdf/{path}` |
 | Full-text search (Route A only) | viewer / editor | `GET /api/search?q=...` |
@@ -32,7 +32,7 @@ Main environment variables (see [`.env.example`](../.env.example) for details):
 
 Each module under `packages/` works as a standalone CLI with no dependency on `app/`.
 
-**`template_fill`** — generates an xlsx from a mapping YAML + data JSON.
+**`template_fill`** generates an xlsx from a mapping YAML + data JSON.
 
 ```bash
 python -m packages.template_fill mapping.yaml data.json -o out.xlsx
@@ -40,7 +40,7 @@ python -m packages.template_fill mapping.yaml data.json -o out.xlsx
 
 ![template_fill demo](../packages/template_fill/demo.gif)
 
-**`watch_convert`** — watches a directory and runs a command each time a file settles.
+**`watch_convert`** watches a directory and runs a command each time a file settles.
 
 ```bash
 python -m packages.watch_convert shared/ --exec 'echo converted: {src}'

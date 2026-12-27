@@ -21,7 +21,7 @@ export function fetchFiles(token: string): Promise<FileEntry[]> {
   }).then((res) => parseOrThrow<FileEntry[]>(res));
 }
 
-// URL for an iframe src. It cannot carry an Authorization header, so authenticate via ?token= query.
+// URL for an iframe src, which cannot send an Authorization header, so authenticate via ?token=.
 export function pdfUrl(path: string, token: string): string {
   return `/api/pdf/${encodeURI(path)}?token=${encodeURIComponent(token)}`;
 }
