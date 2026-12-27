@@ -1,12 +1,12 @@
-[🇯🇵 日本語](README.md) | [🇬🇧 English](README.en.md)
+[🇬🇧 English](README.md) | [🇯🇵 日本語](README.ja.md)
 
 # excel-kanri
 
 [![CI](https://github.com/yktsnet/excel-kanri/actions/workflows/ci.yml/badge.svg)](https://github.com/yktsnet/excel-kanri/actions/workflows/ci.yml)
 
-既存の Excel 帳票運用を壊さずに、Web フォームからの書類生成・共有フォルダの PDF 自動変換・全文検索を後付けする、clone して使うツールキット（汎用モジュール群 + FastAPI/React リファレンス実装）。
+A clone-and-use toolkit that retrofits web-form document generation, automatic PDF conversion of a shared folder, and full-text search onto an existing Excel-based workflow — without breaking it (generic modules + a FastAPI/React reference implementation).
 
-![app demo: ログイン → 書類生成 → PDF プレビュー → 検索](docs/app-demo.gif)
+![app demo: login → document generation → PDF preview → search](docs/app-demo.gif)
 
 ## Quick Start
 
@@ -22,71 +22,71 @@ docker compose up -d --build
 
 - App: http://localhost:8000
 
-`DEMO_MODE=true` で起動するため、ログイン画面に `viewer` / `editor` タブが出てデモ認証情報が自動入力される。`editor` でログイン→書類生成→一覧・プレビュー→検索まで一通り試せる。ルートB（共有フォルダ）のサンプルもデモ起動時に投入されるため、`shared` バッジの項目もあわせて確認できる。
+Since it starts with `DEMO_MODE=true`, the login screen shows `viewer` / `editor` tabs with demo credentials pre-filled. Log in as `editor` to walk through the whole flow: document generation → list & preview → search. Route B (shared-folder) samples are also seeded on startup, so you can see the `shared` badge entries too.
 
 ## Overview
 
-現場が Excel での帳票運用を続けたまま、2つの入力経路のどちらからでも書類を PDF として一覧・検索できるようにする。
+Let the workplace keep its Excel-based document workflow, while making documents from either of two input routes viewable and searchable as PDFs.
 
-- **ルートA（Web UI 生成）**: フォーム入力 → SQLite 記録 → テンプレート Excel に流し込み → PDF 変換。一覧は氏名・部屋番号等を書類種別ごとの列で並べた表ビューで、PDFは行を選んだときだけオンデマンドで開く
-- **ルートB（共有フォルダ監視）**: `shared/` への Excel 配置・保存 → 変更検知 → PDF 自動更新（同名上書き）。DB記録を持たないためファイル一覧（PDF一覧）側にのみ現れ、ルートAの表とはバッジで区別する
+- **Route A (Web UI generation)**: form input → recorded in SQLite → values filled into a template Excel → converted to PDF. The listing is a table with columns per document type (name, room number, etc.); the PDF only opens on demand when a row is selected
+- **Route B (shared-folder watching)**: place or save an Excel file in `shared/` → change detected → PDF auto-updated (overwritten in place). It has no DB record, so it appears only in the file list (PDF list), distinguished from Route A's table by a badge
 
-最初の適用例はマンション管理会社の入居・退去手続きだが、ドメイン固有の実装（テンプレート・マッピング・シードデータ）は `examples/mansion/` にのみ置かれており、それらを差し替えるだけで別業種に転用できる構造になっている。
+The first application is move-in/move-out paperwork for a property management company, but all domain-specific artifacts (templates, mappings, seed data) live only in `examples/mansion/`. Swap them out and the toolkit transfers to another industry.
 
 ## Architecture
 
-PDF 生成の入口は2つある。Web UI から作る経路と、共有フォルダに置いたファイルを拾う経路。どちらも Gotenberg で合流し、同じ出力に落ちる。
+There are two entry points into PDF generation: creating a document from the web UI, and picking up a file dropped into the shared folder. Both converge on Gotenberg and land in the same output.
 
 ```mermaid
 flowchart TD
     UI["🖥️ React UI"] -->|"POST /api/generate"| API["🌐 FastAPI"]
-    SHARED[/"📂 shared/ に配置"/] -->|"watchdog"| WATCH["👀 watch_convert"]
+    SHARED[/"📂 drop into shared/"/] -->|"watchdog"| WATCH["👀 watch_convert"]
     API --> XLSX["📊 .xlsx"]
     API --> DB[("🗄️ SQLite + FTS5")]
     XLSX --> GB{{"🔄 Gotenberg"}}
     WATCH --> GB
     GB --> PDF["📄 .pdf"]
-    PDF -.->|"閲覧・検索"| UI
+    PDF -.->|"browse & search"| UI
 ```
 
-生成物は `generated/`（Web UI 経由）または `shared/`（監視経由）に置かれ、`GET /api/files` / `/api/pdf` / `/api/search` から参照する。`.xlsx` の書き出しは openpyxl。
+Output lands in `generated/` (via the web UI) or `shared/` (via the watcher), and is served through `GET /api/files` / `/api/pdf` / `/api/search`. The `.xlsx` writer is openpyxl.
 
-3層構成で、下から上への一方向依存を持つ。
+Three layers with one-way, bottom-up dependencies.
 
-- `packages/`: app に依存しない汎用モジュール（`template_fill` = マッピング YAML + データ → xlsx 流し込み、`watch_convert` = ディレクトリ監視 + デバウンス）。ドメイン語彙を含まない
-- `app/`: FastAPI + React。packages を組み立てた Web アプリ本体（これも汎用）
-- `examples/mansion/`: 適用例。テンプレート Excel・マッピング YAML・シードデータ（架空様式のみ）
+- `packages/`: generic modules with no dependency on the app (`template_fill` = mapping YAML + data → xlsx filling, `watch_convert` = directory watching + debounce). Contains no domain vocabulary
+- `app/`: FastAPI + React. The web application assembled from the packages (also generic)
+- `examples/mansion/`: the application example. Template Excel files, mapping YAML, seed data (fictional forms only)
 
 ## Tech Stack
 
 | Layer | Technology | Reason |
 |---|---|---|
-| Backend API | Python / FastAPI | `watchdog`・`openpyxl` と同じ Python ランタイムに置くことで、`pip install` だけで完結するセルフホスト構成にするため |
-| Frontend | React + Vite + TypeScript | ビルド成果物を FastAPI が静的配信し、本番稼働時に Nginx 等の別 Web サーバーを不要にするため |
-| Styling / UI | Tailwind CSS, shadcn/ui | shadcn/ui はコンポーネントを手元にコピーする方式で自由にカスタマイズでき、Table・Form・Dialog 等の業務系コンポーネントが揃っているため |
-| Database | SQLite + FTS5 | ファイルベースの組み込み DB 1つで記録と全文検索を両方賄い、別立ての検索基盤を持たずに済ませるため |
-| PDF 変換 | Gotenberg（Docker コンテナ） | LibreOffice をアプリサーバーに直接インストールせず、変換専用コンテナへ HTTP で委譲することで `subprocess` 管理を無くしアプリコードを単純化するため |
-| 認証 | JWT（passlib + python-jose） | ロールを `viewer` / `editor` の2値に絞り、管理者ロールや別建てのセッションストアを持たないシンプルな認証にするため |
+| Backend API | Python / FastAPI | Lives in the same Python runtime as `watchdog` and `openpyxl`, keeping the self-hosted setup complete with nothing more than `pip install` |
+| Frontend | React + Vite + TypeScript | FastAPI serves the build output statically, so production needs no separate web server such as Nginx |
+| Styling / UI | Tailwind CSS, shadcn/ui | shadcn/ui copies components into the repo for free customization, and ships the business-app staples (Table, Form, Dialog) |
+| Database | SQLite + FTS5 | One file-based embedded DB covers both record-keeping and full-text search, avoiding a separate search backend |
+| PDF conversion | Gotenberg (Docker container) | Delegates to a dedicated conversion container over HTTP instead of installing LibreOffice on the app server, eliminating `subprocess` management and keeping the app code simple |
+| Auth | JWT (passlib + python-jose) | Roles are limited to two values, `viewer` / `editor`, with no admin role and no separate session store |
 
 ## Design Decisions
 
-導入を決めるときに要る要点のみ。各判断の全文（何を捨てたか・どの境界で再検討するか）は [docs/design-decisions.md](docs/design-decisions.md) にある。
+Only the essentials for evaluating adoption. The full text of each decision (what was rejected, and where to reconsider the boundary) is in [docs/design-decisions.md](docs/design-decisions.md).
 
-- **3層構成とドメイン分離**: マンション管理という語彙はテンプレート・マッピング・フォーム定義の中にしか存在せず、流し込み・監視・変換・検索・閲覧の機械部分は完全にドメインフリーだった。将来の別業種転用や切り出しを見据え、境界を最初から構造（`packages/` → `app/` → `examples/`）で表現している
-- **配布形態は clone リファレンス**: PyPI へのパッケージ公開は行わない。レジストリ公開には versioning・後方互換・英語ドキュメントの継続コストが伴うため、汎用化のコストは実際に利用者が現れてから払う方針とした
-- **デモは同梱物で完結させる**: 配布形態が clone リファレンスである以上、デモの受け手は開発者（と将来の自分）。モジュール単位は VHS の `.tape` 同梱 + GIF、アプリ全体は `docker compose up` 一発起動で、リポ単体で評価できる状態を保つ
-- **検索は FTS5 まで**: 解決したい課題（過去書類を探す手間）はキーワード検索で足りる。自然言語検索（Gemini Text-to-SQL）は差別化ではなく加点要素と位置づけ、post-MVP とした
-- **開発は WSL2 前提、本番は VPS / オンプレ Linux**: WSL2 のファイルシステムは Windows のエクスプローラー・Excel から直接編集・保存すると `inotify` イベントが正しく伝播するため、追加のファイル共有サーバーなしにルートBのファイル監視を検証できる。本番では Samba 等の共有ディレクトリを別途用意する想定
+- **Three layers with domain separation**: the property-management vocabulary exists only inside templates, mappings, and form definitions; the machinery (filling, watching, converting, searching, viewing) turned out to be fully domain-free. The boundary is expressed in the structure itself (`packages/` → `app/` → `examples/`) from day one, anticipating reuse in other industries
+- **Distribution is a clone reference**: no PyPI publication. Registry publication carries ongoing costs (versioning, backward compatibility, English docs), so the cost of generalization is paid only once real users appear
+- **Demos are self-contained in the repo**: since distribution is a clone reference, the demo audience is developers (and future me). Each module ships a VHS `.tape` + GIF; the whole app is evaluated with a single `docker compose up`
+- **Search stops at FTS5**: the problem being solved (the effort of finding past documents) is covered by keyword search. Natural-language search (Gemini Text-to-SQL) is treated as a bonus rather than a differentiator, and deferred to post-MVP
+- **Development targets WSL2, production targets a VPS / on-prem Linux**: on the WSL2 filesystem, edits saved directly from Windows Explorer or Excel propagate `inotify` events correctly, so Route B's file watching can be verified without an extra file-sharing server. Production assumes a separately provisioned shared directory such as Samba
 
 ## Usage
 
-Web App の API・環境変数・`packages/` の CLI 単体利用は [docs/usage.md](docs/usage.md) にある。概要だけ示す:
+The Web App's API, environment variables, and standalone use of the `packages/` CLIs are in [docs/usage.md](docs/usage.md). A brief overview:
 
-- **ルートA**: `POST /api/generate`（editor 限定）で書類を生成し、`GET /api/documents` で書類種別ごとの表ビューを表示、`GET /api/pdf/{path}` / `GET /api/search` でPDFのオンデマンド表示・検索を行う
-- **ルートB**: `shared/` への配置・保存が自動で PDF に反映される。`GET /api/files` のPDF一覧側にのみ現れる（Web UI 操作不要）
-- **CLI**: `python -m packages.template_fill` / `python -m packages.watch_convert` で `app/` 抜きに単体利用できる
+- **Route A**: generate documents with `POST /api/generate` (editor only), browse the per-document-type table via `GET /api/documents`, then open a PDF on demand or search via `GET /api/pdf/{path}` / `GET /api/search`
+- **Route B**: saving into `shared/` is reflected automatically as a PDF. It appears only in the `GET /api/files` PDF list (no web UI interaction needed)
+- **CLI**: `python -m packages.template_fill` / `python -m packages.watch_convert` work standalone, without `app/`
 
-`watch_convert` の単体デモ（ディレクトリ監視 → ファイル静定でコマンド実行）:
+Standalone demo of `watch_convert` (directory watching → command execution once a file settles):
 
 ![watch_convert demo](packages/watch_convert/demo.gif)
 
@@ -94,19 +94,19 @@ Web App の API・環境変数・`packages/` の CLI 単体利用は [docs/usage
 
 ### Focus
 
-- 既存 Excel 運用への後付け（Web 入力・PDF 自動変換・全文検索）
-- `viewer` / `editor` の2ロールのみのシンプルな認証（管理者ロールなし）
-- `packages/` は `app` 非依存の汎用モジュールとして他プロジェクトへの流用が可能
+- Retrofitting an existing Excel workflow (web input, automatic PDF conversion, full-text search)
+- Simple auth with only two roles, `viewer` / `editor` (no admin role)
+- `packages/` are generic, `app`-independent modules reusable in other projects
 
 ### Out of Scope (post-MVP)
 
-- 自然言語検索（Gemini API による Text-to-SQL）
-- デプロイ手順書・Samba 設定の整備
-- `packages/` の PyPI 公開
+- Natural-language search (Text-to-SQL via the Gemini API)
+- Deployment guide and Samba setup
+- Publishing `packages/` to PyPI
 
 ## Development
 
-Docker を使わないローカル開発:
+Local development without Docker:
 
 ```bash
 python -m venv .venv && source .venv/bin/activate
@@ -115,16 +115,16 @@ npm install
 ```
 
 ```bash
-uvicorn app.main:app --reload   # バックエンド :8000
-npm run dev                     # フロントエンド :5173
+uvicorn app.main:app --reload   # backend :8000
+npm run dev                     # frontend :5173
 ```
 
-検証:
+Verification:
 
 ```bash
-python -m pytest       # packages/ のユニットテスト
-npm run typecheck       # TypeScript 型チェック
-npm run build           # フロントエンドビルド（型チェック込み）
+python -m pytest       # unit tests for packages/
+npm run typecheck       # TypeScript type check
+npm run build           # frontend build (includes type check)
 ```
 
-Nix ユーザー向けに `shell.nix`（`nix-shell`）も用意しているが任意のショートカットであり、上記手順が正とする。
+A `shell.nix` (`nix-shell`) is provided as an optional shortcut for Nix users; the steps above are canonical.

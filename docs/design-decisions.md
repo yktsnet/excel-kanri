@@ -1,81 +1,81 @@
-[🇯🇵 日本語](design-decisions.md) | [🇬🇧 English](design-decisions.en.md)
+[🇬🇧 English](design-decisions.md) | [🇯🇵 日本語](design-decisions.ja.md)
 
 # Design Decisions
 
-excel-kanri の設計判断の全文。各判断は「何を選んだか」だけでなく「なぜそれを選んだか」まで記す。要点だけ知りたい場合は [README の Design Decisions](../README.md#design-decisions) を参照。
+The full text of excel-kanri's design decisions. Each entry records not just "what was chosen" but "why." For the essentials only, see [README's Design Decisions](../README.md#design-decisions).
 
-## 稼働環境と開発環境
+## Operating environment and development environment
 
-* **本番・運用ターゲット環境**: VPS または オンプレミス Linux サーバー
-* **ローカル開発環境**: Windows + WSL2（Windows実機からWSL2のファイルシステムを直接参照する構成）
+* **Production / operations target environment**: a VPS or on-premise Linux server
+* **Local development environment**: Windows + WSL2 (referencing the WSL2 filesystem directly from the Windows machine)
 
-WSL2のファイルシステム（`\\wsl.localhost\...`）をWindowsのエクスプローラーやExcelから直接編集・保存すると、WSLのLinux側カーネルへ `inotify` イベントが正しく伝播する。これにより、追加のファイル共有サーバー（Sambaなど）を構築することなく、Windowsの操作をトリガーにしたファイル監視テストが可能になる。本番環境では、オンプレミス Linux または VPS上にSambaやWebDAV等の共有ディレクトリを設置し、従業員PCからその共有フォルダへ名簿マスターExcelを直接編集・保存する構成を取る。
+Editing and saving files on the WSL2 filesystem (`\\wsl.localhost\...`) directly from Windows Explorer or Excel correctly propagates `inotify` events to the WSL Linux-side kernel. This makes it possible to test file-watching triggered by Windows-side operations without standing up an extra file-sharing server (such as Samba). In production, a shared directory such as Samba or WebDAV is set up on the on-premise Linux or VPS host, and employee PCs edit and save the resident-list master Excel directly through that shared folder.
 
-## ファイル処理・Web UIの設計
+## File-processing and Web UI design
 
-* **書類生成フロー（ルートA）**:
-  1. 従業員がWebアプリの入力フォームから書類種別・必要項目を送信する。
-  2. FastAPIがSQLiteに記録し、`openpyxl` でテンプレートExcelに値を流し込んで `.xlsx` を生成する。
-  3. Gotenberg コンテナへ HTTP リクエストを送り `.pdf` に変換して `generated/` に保存する。
-* **共有フォルダ監視フロー（ルートB）**:
-  1. 従業員が `shared/` フォルダへExcelを配置・保存する。
-  2. サーバー側（Python `watchdog`）が変更（`IN_CLOSE_WRITE`）を検知する。
-  3. Gotenberg コンテナへ HTTP リクエストを送り `.pdf` を自動更新（同名上書き）する。
-* **Web UIの役割**: 入力（ルートA）・閲覧（ルートA+B）・検索（ルートAのみ）の3役割を担う。**Excelファイルのダウンロードボタンは提供しない**（Web上からは読み取り専用のPDF閲覧・印刷のみとする）。
+* **Document generation flow (Route A)**:
+  1. An employee submits the document type and required fields from the web app's input form.
+  2. FastAPI records it in SQLite, and `openpyxl` fills the values into a template Excel to produce a `.xlsx`.
+  3. An HTTP request to the Gotenberg container converts it to `.pdf`, saved in `generated/`.
+* **Shared-folder watching flow (Route B)**:
+  1. An employee places or saves an Excel file into `shared/`.
+  2. The server side (Python `watchdog`) detects the change (`IN_CLOSE_WRITE`).
+  3. An HTTP request to the Gotenberg container auto-updates the `.pdf` (overwritten in place).
+* **Role of the Web UI**: it covers three roles — input (Route A), viewing (Route A + B), and search (Route A only). **No Excel download button is provided** (the web side offers read-only PDF viewing and printing only).
 
-ExcelをブラウザでズレなくレンダリングするにはLibreOffice Online等の重厚なミドルウェアが必要だが、PDFであればブラウザネイティブのPDF描画で即座かつ正確に表示できる。ルートAではSQLiteがデータの正（Single Source of Truth）であり、生成されたExcelをWebからダウンロードして手動修正することを防ぐ。ルートBのExcelはWindowsから直接編集可能であり、Webからのダウンロードは不要。
+Rendering Excel pixel-perfectly in a browser requires heavyweight middleware such as LibreOffice Online, whereas a PDF renders instantly and accurately with native browser PDF rendering. In Route A, SQLite is the single source of truth for the data, which prevents the generated Excel from being downloaded from the web and manually edited out of sync. Route B's Excel files are directly editable from Windows, so a web download is unnecessary there too.
 
-## Webアプリケーションの技術スタック
+## Web application tech stack
 
-Python一元化によるセルフホスト容易性を優先し、`watchdog`・`openpyxl` 等のPythonライブラリと同じランタイムにFastAPIを置くことで `pip install` だけで済むセットアップを実現した。ReactのビルドアセットはFastAPIが静的配信するため、本番稼働時にNginx等の別WebサーバーやGotenbergのリバースプロキシも不要。GotenbergによるPDF変換はLibreOfficeをアプリサーバーに直接インストールする代わりに変換専用コンテナへHTTPリクエストで委譲することで、`subprocess` 管理が不要になりアプリコードが単純化される。shadcn/uiはコンポーネントを手元にコピーする方式のため自由なカスタマイズが可能で、Table・Form・Dialog等の業務系コンポーネントが揃っている。
+The priority was self-hosting ease through a unified Python runtime: putting FastAPI in the same runtime as `watchdog` and `openpyxl` makes a `pip install`-only setup possible. React's build assets are served statically by FastAPI, so production needs no separate web server such as Nginx or a reverse proxy for Gotenberg. PDF conversion via Gotenberg delegates to a dedicated conversion container over HTTP instead of installing LibreOffice directly on the app server, eliminating `subprocess` management and keeping the app code simple. shadcn/ui was chosen because it copies components into the repo for free customization, and it ships the business-app staples (Table, Form, Dialog).
 
-各レイヤーの選定理由は [README の Tech Stack](../README.md#tech-stack) の表を参照。
+See the [README's Tech Stack](../README.md#tech-stack) table for the reasoning behind each layer.
 
-## 自然言語インターフェース
+## Natural-language interface
 
 * **LLM**: Gemini API
-* **方針**: 既存の別プロジェクトで動作している「Text-to-SQL」の仕組みをベースに横展開する。OSSとしての汎用性を保つため、APIキーは環境変数から読み込むシンプルな設計とする。
+* **Approach**: extend horizontally from the "Text-to-SQL" mechanism already working in a separate project. To keep it generally usable as OSS, the API key is loaded simply from an environment variable.
 
-MVPへの組み込みは見送っている（理由は下記「検索の MVP 範囲」を参照）。
+This has been deferred from the MVP (see "Search MVP scope" below for why).
 
-## 認証・権限設計
+## Authentication and authorization design
 
-* **認証方式**: JWT（アクセストークン）
-* **ロール**:
-  * `viewer`: ファイル一覧・PDFプレビュー・印刷・検索のみ
-  * `editor`: viewerの全機能 ＋ ルートAによる書類作成（`POST /api/generate`）
-* **ユーザー管理**: SQLiteの `users` テーブルで管理（既存DBに追加）。管理者ロールは設けず、ユーザー追加はシードデータまたは環境変数で行う。
-* **Demoモード** (`DEMO_MODE=true`): ログインページに `viewer` / `editor` タブを表示し、デモ用認証情報を自動入力する。サンプルデータ（書類・ユーザー）を初期投入済みの状態で起動する。
-* **通常モード** (`DEMO_MODE=false`): シンプルなメール＋パスワードのログイン画面のみ表示する。ロールはアカウントに紐づけ。
+* **Auth method**: JWT (access token)
+* **Roles**:
+  * `viewer`: file listing, PDF preview/print, and search only
+  * `editor`: everything `viewer` can do, plus document creation via Route A (`POST /api/generate`)
+* **User management**: managed in a SQLite `users` table (added to the existing DB). No admin role is provided; users are added via seed data or environment variables.
+* **Demo mode** (`DEMO_MODE=true`): the login page shows `viewer` / `editor` tabs with demo credentials pre-filled, and sample data (documents and users) is pre-seeded at startup.
+* **Normal mode** (`DEMO_MODE=false`): only a plain email + password login screen is shown. Roles are tied to the account.
 
-ユーザー管理はデプロイ時のシードデータで完結するため、管理UIを省略し複雑性を下げている。OSSとして公開する際に `DEMO_MODE=true` の1変数でデモ環境が即座に用意できる設計とし、評価・採用の障壁を下げる。
+Since user management is fully handled by seed data at deploy time, an admin UI is omitted to keep complexity down. Being able to bring up a demo environment instantly with a single `DEMO_MODE=true` variable lowers the barrier to evaluation and adoption when publishing as OSS.
 
-## リポの正体 — ツールキットと適用例の分離
+## What this repo actually is — separating the toolkit from the applied example
 
-本リポの正体は「既存 Excel 運用に Web 入力・PDF 閲覧・検索を後付けするツールキット」とし、マンション管理は最初の適用例と位置づける。3層構成: `packages/`（汎用モジュール。ドメイン語彙を含まない）→ `app/`（FastAPI + React による組み立て）→ `examples/mansion/`（テンプレート・マッピング・シード）。ドメイン固有物は `examples/` にのみ置き、クライアントの実テンプレート・実データはリポに含めない（架空様式のみ）。
+This repo's true identity is "a toolkit that retrofits web input, PDF viewing, and search onto an existing Excel workflow," with property management positioned as merely the first applied example. Three layers: `packages/` (generic modules, no domain vocabulary) → `app/` (assembled from FastAPI + React) → `examples/mansion/` (templates, mappings, seed data).  Domain-specific artifacts live only in `examples/`; a client's actual templates and real data are never included in the repo (fictional forms only).
 
-マンション管理という語彙はテンプレート Excel・YAML マッピング・フォーム定義の中にしか存在せず、機械部分（流し込み・監視・変換・検索・閲覧）は完全にドメインフリーだった。将来の別クライアント案件・他業種の OSS 利用者が欲しいのは機械部分であり、境界を最初から構造で表現した。`packages/` は app を import しない一方向依存・外部依存（Gotenberg・パス・時刻）は引数注入で書く。これにより将来レジストリへ切り出す場合もディレクトリ移動程度で済む。
+The property-management vocabulary exists only inside template Excel files, YAML mappings, and form definitions — the machinery (filling, watching, converting, searching, viewing) turned out to be entirely domain-free. Future client projects and OSS users in other industries want exactly this machinery, so the boundary was expressed in the structure from the start. `packages/` has a one-way dependency (it never imports `app`), and external dependencies (Gotenberg, paths, time) are injected as arguments. This means that even a future extraction into a registry package would cost little more than moving directories.
 
-## 配布形態 — clone リファレンス（レジストリ公開はしない）
+## Distribution model — clone reference (no registry publication)
 
-リポ全体を「clone して使うリファレンス実装」として公開する。PyPI へのパッケージ公開は行わない。利用者は clone し、`examples/` を自分の様式・マッピングに差し替えて使う。
+The whole repo is published as "a reference implementation you clone and use." No PyPI package is published. Users clone it and swap `examples/` for their own forms and mappings.
 
-レジストリ公開には versioning・後方互換・英語ドキュメントの継続コストが伴う。汎用化のコストは利用者が現れてから払う。言語・レジストリはランタイムが決める従属変数であり、「npm / pip を標準にする」という決め方をしない。本リポは openpyxl / watchdog / FastAPI という Python エコシステムの上にあるので Python、かつ利用者のビルドに組み込まれる性質の code ではないためレジストリ不要。
+Registry publication carries ongoing costs — versioning, backward compatibility, English documentation. The cost of generalization is paid only once real users appear. Language and registry are dependent variables determined by the runtime; there is no decision to "standardize on npm / pip." This repo sits on top of the Python ecosystem (openpyxl / watchdog / FastAPI), so it's Python, and since it's not the kind of code that gets bundled into a user's own build, no registry is needed.
 
-## デモ方式 — 常設 URL を作らず VHS + 一発起動
+## Demo approach — no hosted URL, VHS + one-shot launch
 
-常設のデモ URL（ホスティング）は用意しない。モジュール単位のデモは VHS の `.tape` をリポに同梱し GIF を生成する。アプリ全体のデモは `docker compose up` 一発で `DEMO_MODE=true` が立ち上がることを MVP の完成条件とする。
+No permanent hosted demo URL is provided. Each module's demo is a VHS `.tape` bundled in the repo, generating a GIF. For the whole app, launching with `DEMO_MODE=true` via a single `docker compose up` is the MVP's completion criterion.
 
-配布形態が clone リファレンスである以上、デモの受け手はエンドユーザーではなく開発者（と将来の自分）。VHS + README が伝達手段として適切で、`.tape` 同梱によりデモ自体が再現可能・保守可能になる。常設 URL は Gotenberg コンテナ + VPS 常駐と生成 API の悪用対策を要し、ルートB（フォルダ監視）は訪問者が体験できない。「手元で1コマンドで立ち上がる」ことで評価可能性を担保し、常設 URL は必要になった時点（面談・ポートフォリオ掲載）で DEMO_MODE をそのまま VPS に置けばよい。
+Given the distribution model is a clone reference, the demo audience is developers (and future me), not end users. VHS + README is the right delivery mechanism, and bundling the `.tape` makes the demo itself reproducible and maintainable. A hosted URL would require a resident Gotenberg container + VPS and abuse mitigation for the generation API, and Route B (folder watching) can't be experienced by a visitor anyway. Being able to stand it up locally with one command secures evaluability, and if a hosted URL is ever needed (an interview, a portfolio listing), `DEMO_MODE` can simply be carried over to a VPS at that point.
 
-## 検索の MVP 範囲 — FTS5 まで、Gemini は post-MVP
+## Search MVP scope — up to FTS5, Gemini is post-MVP
 
-MVP にはキーワード検索（SQLite FTS5）と検索 UI を含める。自然言語検索（Gemini Text-to-SQL）は post-MVP とする。
+The MVP includes keyword search (SQLite FTS5) and a search UI. Natural-language search (Gemini Text-to-SQL) is post-MVP.
 
-解決課題「過去契約書を探す手間」はキーワード検索で解ける。SQLite 記録は生成機能で済んでおり、FTS5 テーブルと検索バーの増分は小さい。LLM 連携は差別化ではなく加点要素で、API キー必須になるとデモ・評価の敷居も上がる。FTS5 の上に後付けできる設計のため切り離しコストがない。
+The problem being solved — the effort of digging up past contracts — is solved by keyword search. SQLite recording is already done by the generation feature, so the incremental cost of an FTS5 table and a search bar is small. LLM integration is a bonus, not a differentiator, and requiring an API key raises the barrier for demos and evaluation. Because it can be bolted on top of FTS5, there's no decoupling cost.
 
-## セットアップ手順の正 — venv / npm（Nix は任意）
+## Setup instructions of record — venv / npm (Nix is optional)
 
-README・ドキュメントのセットアップ手順は `python -m venv` + `pip install -r requirements.txt` + `npm install` を正とする。`shell.nix` は Nix ユーザー向けの任意ショートカットとして維持する。
+The canonical setup steps in the README and docs are `python -m venv` + `pip install -r requirements.txt` + `npm install`. `shell.nix` is maintained as an optional shortcut for Nix users.
 
-想定利用者（clone する開発者）の大多数は Nix エコシステム外におり、Nix 前提の手順は導入障壁になる。shell.nix は開発機のツールチェーン（python313 / node22）を揃える入口としてのみ機能させ、日常の開発ループやドキュメントの前提にしない。
+The majority of the intended users (developers who clone the repo) are outside the Nix ecosystem, and Nix-first instructions would be a barrier to entry. `shell.nix` functions only as an entry point to line up the dev machine's toolchain (python313 / node22), and is not assumed by the day-to-day dev loop or the documentation.
