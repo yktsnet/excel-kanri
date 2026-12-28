@@ -26,7 +26,7 @@ docker compose up -d --build
 
 ## Overview
 
-現場が Excel での帳票運用を続けたまま、2つの入力経路のどちらからでも書類を PDF として一覧・検索できるようにする。
+現場が Excel での帳票運用を続けたまま、2つの入力経路のどちらからでも書類を PDF として一覧できるようにする。全文検索の対象は Web UI で生成した書類。
 
 - **ルートA（Web UI 生成）**: フォーム入力 → SQLite 記録 → テンプレート Excel に流し込み → PDF 変換。一覧は氏名・部屋番号等を書類種別ごとの列で並べた表ビューで、PDFは行を選んだときだけオンデマンドで開く
 - **ルートB（共有フォルダ監視）**: `shared/` への Excel 配置・保存 → 変更検知 → PDF 自動更新（同名上書き）。DB記録を持たないためファイル一覧（PDF一覧）側にのみ現れ、ルートAの表とはバッジで区別する
@@ -46,10 +46,10 @@ flowchart TD
     XLSX --> GB{{"🔄 Gotenberg"}}
     WATCH --> GB
     GB --> PDF["📄 .pdf"]
-    PDF -.->|"閲覧・検索"| UI
+    PDF -.->|"閲覧（検索は Web UI 生成分のみ）"| UI
 ```
 
-生成物は `generated/`（Web UI 経由）または `shared/`（監視経由）に置かれ、`GET /api/files` / `/api/pdf` / `/api/search` から参照する。`.xlsx` の書き出しは openpyxl。
+生成物は `generated/`（Web UI 経由）または `shared/`（監視経由）に置かれ、`GET /api/files` / `/api/pdf` から参照する。`/api/search` の対象は Web UI 経由で生成した書類のみ。`.xlsx` の書き出しは openpyxl。
 
 3層構成で、下から上への一方向依存を持つ。
 
@@ -122,7 +122,7 @@ npm run dev                     # フロントエンド :5173
 検証:
 
 ```bash
-python -m pytest       # packages/ のユニットテスト
+python -m pytest       # packages/ と app/ のテスト
 npm run typecheck       # TypeScript 型チェック
 npm run build           # フロントエンドビルド（型チェック込み）
 ```

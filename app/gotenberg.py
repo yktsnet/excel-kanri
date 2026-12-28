@@ -1,7 +1,7 @@
 """Gotenberg client. Converts Office files to PDF via the LibreOffice route.
 
-The `convert_to_pdf(src, dest)` signature is designed to be injected as the
-converter of `packages.watch_convert` in a later Issue.
+`app.watcher` wraps `convert_to_pdf(src, dest)` and injects it as the converter
+of `packages.watch_convert`.
 """
 
 from pathlib import Path

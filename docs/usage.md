@@ -16,7 +16,7 @@ The Web App's API list, environment variables, and standalone use of the CLIs un
 | Serve PDF | viewer / editor | `GET /api/pdf/{path}` |
 | Full-text search (Route A only) | viewer / editor | `GET /api/search?q=...` |
 
-Route B needs no interaction with the web UI. Save an Excel file into `shared/` and its PDF is updated automatically and reflected in the list and search APIs above (search covers Route A output only).
+Route B needs no interaction with the web UI. Save an Excel file into `shared/` and its PDF is updated automatically and appears in the file list (`GET /api/files`). It is not searchable, because search covers Route A output only.
 
 Main environment variables (see [`.env.example`](../.env.example) for details):
 
