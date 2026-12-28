@@ -11,7 +11,7 @@ def write_yaml(tmp_path: Path, content: str) -> Path:
     return path
 
 
-# Guarantee: load_mapping(path) resolves the template path in the YAML from the directory of the YAML file itself, and puts it in TemplateMapping.template as an absolute path.
+# Guarantee: load_mapping(path) resolves the template path in the YAML relative to the directory of the YAML file itself, and puts it in TemplateMapping.template as an absolute path.
 # Guarantee: load_mapping turns a "cell address" value in fields into CellRef(sheet=None, cell).
 # Guarantee: load_mapping turns a "sheet name!cell address" value in fields into CellRef(sheet, cell).
 def test_load_mapping_resolves_template_relative_to_file(tmp_path: Path) -> None:
