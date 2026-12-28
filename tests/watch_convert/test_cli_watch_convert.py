@@ -50,7 +50,7 @@ def test_main_forwards_suffix_and_debounce_and_stops_on_interrupt(
 
 
 # Guarantee: The conversion function that watch_convert main passes to watching makes the target path relative to the current directory.
-# Guarantee: The conversion function that watch_convert main passes to watching runs, with subprocess.run, the --exec command with {src} replaced by that path.
+# Guarantee: The conversion function that watch_convert main passes to watching uses subprocess.run to run the --exec command, with {src} replaced by that path.
 def test_convert_relativizes_path_and_runs_command(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:

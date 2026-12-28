@@ -26,8 +26,8 @@ Behavior not listed here is not a promise and may change without notice.
 | GET /api/documents returns the list with 200 to both the viewer and editor roles. | `test_documents_allows_both_roles` |
 | GET /api/documents does not return rows whose pdf_path is NULL (rows whose PDF has not been generated). | `test_documents_returns_only_pdf_ready_rows_with_parsed_fields` |
 | Each element of GET /api/documents has only the five keys id, doc_type, fields, pdf_path and created_at. | `test_documents_returns_only_pdf_ready_rows_with_parsed_fields` |
-| The fields of each element of GET /api/documents is a dict parsed from fields_json. | `test_documents_returns_only_pdf_ready_rows_with_parsed_fields` |
-| GET /api/documents returns in descending order of created_at. | `test_documents_sorted_by_created_at_desc` |
+| The fields value of each element of GET /api/documents is a dict parsed from fields_json. | `test_documents_returns_only_pdf_ready_rows_with_parsed_fields` |
+| GET /api/documents returns documents in descending order of created_at. | `test_documents_sorted_by_created_at_desc` |
 
 ## tests/template_fill/test_cli_template_fill.py
 
@@ -66,7 +66,7 @@ Behavior not listed here is not a promise and may change without notice.
 
 | Guarantee | Test |
 |---|---|
-| load_mapping(path) resolves the template path in the YAML from the directory of the YAML file itself, and puts it in TemplateMapping.template as an absolute path. | `test_load_mapping_resolves_template_relative_to_file` |
+| load_mapping(path) resolves the template path in the YAML relative to the directory of the YAML file itself, and puts it in TemplateMapping.template as an absolute path. | `test_load_mapping_resolves_template_relative_to_file` |
 | load_mapping turns a "cell address" value in fields into CellRef(sheet=None, cell). | `test_load_mapping_resolves_template_relative_to_file` |
 | load_mapping turns a "sheet name!cell address" value in fields into CellRef(sheet, cell). | `test_load_mapping_resolves_template_relative_to_file` |
 | load_mapping raises MappingError if the YAML does not have the structure of a mapping. | `test_load_mapping_rejects_invalid` |
@@ -88,7 +88,7 @@ Behavior not listed here is not a promise and may change without notice.
 | watch_convert main passes the value of --debounce to watching. | `test_main_forwards_suffix_and_debounce_and_stops_on_interrupt` |
 | watch_convert main returns 0 when it receives KeyboardInterrupt while watching. | `test_main_forwards_suffix_and_debounce_and_stops_on_interrupt` |
 | The conversion function that watch_convert main passes to watching makes the target path relative to the current directory. | `test_convert_relativizes_path_and_runs_command` |
-| The conversion function that watch_convert main passes to watching runs, with subprocess.run, the --exec command with {src} replaced by that path. | `test_convert_relativizes_path_and_runs_command` |
+| The conversion function that watch_convert main passes to watching uses subprocess.run to run the --exec command, with {src} replaced by that path. | `test_convert_relativizes_path_and_runs_command` |
 | watch_convert main passes (".xlsx",) to watching if --suffix is not specified. | `test_main_defaults_suffix_and_debounce` |
 | watch_convert main passes 1.0 to watching if --debounce is not specified. | `test_main_defaults_suffix_and_debounce` |
 
@@ -112,4 +112,4 @@ Behavior not listed here is not a promise and may change without notice.
 | watching calls convert for a file that already exists in directory when that file is saved again. | `test_watching_converts_resaved_existing_file` |
 | watching keeps watching even if convert raises an exception, and calls convert for other files. | `test_watching_survives_converter_error` |
 | watching raises ValueError if the directory to watch does not exist. | `test_watching_rejects_non_directory` |
-| watching picks up files that have finished debouncing every poll_interval (it calls convert at the next poll_interval, not immediately after the debounce ends). | `test_watching_respects_poll_interval` |
+| watching checks for files that have finished debouncing every poll_interval (it calls convert at the next check, not immediately after the debounce ends). | `test_watching_respects_poll_interval` |

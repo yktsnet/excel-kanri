@@ -128,7 +128,7 @@ def test_watching_rejects_non_directory(tmp_path: Path) -> None:
             pass
 
 
-# Guarantee: watching picks up files that have finished debouncing every poll_interval (it calls convert at the next poll_interval, not immediately after the debounce ends).
+# Guarantee: watching checks for files that have finished debouncing every poll_interval (it calls convert at the next check, not immediately after the debounce ends).
 def test_watching_respects_poll_interval(tmp_path: Path) -> None:
     converted: list[Path] = []
 

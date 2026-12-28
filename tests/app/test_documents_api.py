@@ -82,7 +82,7 @@ def test_documents_allows_both_roles(client: TestClient, email: str, role: str) 
 
 # Guarantee: GET /api/documents does not return rows whose pdf_path is NULL (rows whose PDF has not been generated).
 # Guarantee: Each element of GET /api/documents has only the five keys id, doc_type, fields, pdf_path and created_at.
-# Guarantee: The fields of each element of GET /api/documents is a dict parsed from fields_json.
+# Guarantee: The fields value of each element of GET /api/documents is a dict parsed from fields_json.
 def test_documents_returns_only_pdf_ready_rows_with_parsed_fields(client: TestClient) -> None:
     response = client.get("/api/documents", headers=auth_header("viewer@example.com", "viewer"))
     documents = response.json()
@@ -94,7 +94,7 @@ def test_documents_returns_only_pdf_ready_rows_with_parsed_fields(client: TestCl
     assert documents[1]["fields"] == {"氏名": "山田太郎", "部屋番号": "101"}
 
 
-# Guarantee: GET /api/documents returns in descending order of created_at.
+# Guarantee: GET /api/documents returns documents in descending order of created_at.
 def test_documents_sorted_by_created_at_desc(client: TestClient) -> None:
     response = client.get("/api/documents", headers=auth_header("viewer@example.com", "viewer"))
     created = [doc["created_at"] for doc in response.json()]
