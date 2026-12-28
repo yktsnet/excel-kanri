@@ -19,7 +19,7 @@ When you edit and save files on the WSL2 filesystem (`\\wsl.localhost\...`) dire
   3. An HTTP request to the Gotenberg container converts it to `.pdf`, which is saved in `generated/`.
 * **Shared-folder watching flow (Route B)**:
   1. An employee places or saves an Excel file into `shared/`.
-  2. The server side (Python `watchdog`) detects the change (`IN_CLOSE_WRITE`).
+  2. The server side (Python `watchdog`) detects the file being created, modified, or moved, and waits until the events settle (debounce).
   3. An HTTP request to the Gotenberg container automatically updates the `.pdf` (overwritten in place).
 * **Role of the Web UI**: it has three jobs: input (Route A), viewing (Route A + B), and search (Route A only). **No Excel download button is provided** (on the web you can only view and print the read-only PDF).
 

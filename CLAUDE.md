@@ -2,7 +2,7 @@
 
 "A toolkit that retrofits web input, PDF viewing and search onto an existing Excel workflow." Condominium management is the first application; domain-specific items (template Excel files, YAML mappings, seeds) live only in `examples/mansion/`. Do not bring domain vocabulary into `packages/` (general-purpose modules) or `app/` (assembly). Never put a client's real templates in the repo.
 
-The plan is to make the whole repo public once the MVP is done. It is distributed as a "reference implementation you clone and use" (PyPI is not a goal). There is no permanent demo URL; demos are each module's VHS GIF (`.tape` included) and a one-command `docker compose` startup.
+The whole repo is public. It is distributed as a "reference implementation you clone and use" (PyPI is not a goal). There is no permanent demo URL; demos are each module's VHS GIF (`.tape` included) and a one-command `docker compose` startup.
 
 ## Commands
 
@@ -23,7 +23,7 @@ npm run dev                     # frontend (:5173)
 ### Verification
 ```
 python -m py_compile {.py file}       # Python syntax check
-python -m pytest                      # unit tests for packages/
+python -m pytest                      # tests for packages/ and app/
 npm run typecheck                     # TypeScript type check
 npm run build                         # frontend build (includes type check)
 ```

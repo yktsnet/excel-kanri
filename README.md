@@ -26,7 +26,7 @@ The app starts with `DEMO_MODE=true`, so the login screen shows `viewer` / `edit
 
 ## Overview
 
-Staff keep working in Excel, and documents from either of two input routes can be browsed and searched as PDFs.
+Staff keep working in Excel, and documents from either of two input routes can be browsed as PDFs. Full-text search covers documents generated in the web UI.
 
 - **Route A (Web UI generation)**: form input → recorded in SQLite → values filled into a template Excel → converted to PDF. The list is a table with columns for each document type (such as name and room number), and a PDF opens only when you select its row
 - **Route B (shared-folder watching)**: place or save an Excel file in `shared/` → change detected → PDF auto-updated (overwritten in place). These files have no DB record, so they appear only in the file list (PDF list), where a badge distinguishes them from Route A's table
@@ -46,10 +46,10 @@ flowchart TD
     XLSX --> GB{{"🔄 Gotenberg"}}
     WATCH --> GB
     GB --> PDF["📄 .pdf"]
-    PDF -.->|"browse & search"| UI
+    PDF -.->|"browse (search: web UI documents only)"| UI
 ```
 
-Output goes to `generated/` (via the web UI) or `shared/` (via the watcher), and is served through `GET /api/files` / `/api/pdf` / `/api/search`. openpyxl writes the `.xlsx` files.
+Output goes to `generated/` (via the web UI) or `shared/` (via the watcher), and is served through `GET /api/files` / `/api/pdf`. `/api/search` covers documents generated via the web UI only. openpyxl writes the `.xlsx` files.
 
 The code has three layers, with one-way dependencies from the bottom up.
 
@@ -122,7 +122,7 @@ npm run dev                     # frontend :5173
 Verification:
 
 ```bash
-python -m pytest       # unit tests for packages/
+python -m pytest       # tests for packages/ and app/
 npm run typecheck       # TypeScript type check
 npm run build           # frontend build (includes type check)
 ```

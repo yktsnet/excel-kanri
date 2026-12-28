@@ -16,7 +16,7 @@ Web App の API 一覧と環境変数、`packages/` 配下の CLI 単体利用�
 | PDF 配信 | viewer / editor | `GET /api/pdf/{path}` |
 | 全文検索（ルートAのみ対象） | viewer / editor | `GET /api/search?q=...` |
 
-ルートBは Web UI からの操作を必要としない。`shared/` に Excel を配置・保存すると自動で PDF が更新され、上記の一覧・検索 API に反映される（検索はルートA生成物のみが対象）。
+ルートBは Web UI からの操作を必要としない。`shared/` に Excel を配置・保存すると自動で PDF が更新され、ファイル一覧（`GET /api/files`）に現れる。検索はルートA生成物のみが対象なので、検索には出ない。
 
 主要な環境変数（詳細は [`.env.example`](../.env.example) 参照）:
 
