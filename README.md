@@ -4,127 +4,104 @@
 
 [![CI](https://github.com/yktsnet/excel-kanri/actions/workflows/ci.yml/badge.svg)](https://github.com/yktsnet/excel-kanri/actions/workflows/ci.yml)
 
-A toolkit you clone and use. It adds web-form document generation, automatic PDF conversion of a shared folder, and full-text search to an existing Excel-based workflow without breaking it (generic modules + a FastAPI/React reference implementation).
+A toolkit that adds a web form, PDF conversion and search to the Excel templates you already use, without changing them. Clone it and swap in your own templates.
 
-![app demo: login → document generation → PDF preview → search](docs/app-demo.gif)
+![Demo: log in, create a document, view the PDF, search](docs/app-demo.gif)
 
-## Quick start
+## Why
 
-### Prerequisites
+At a property management company, every new contract meant copying the last Excel file and retyping names and room numbers one by one. In spring, when many tenants move in and out, that work piled up. Finding an old document meant opening folders one at a time.
 
-- [Docker Desktop](https://www.docker.com/products/docker-desktop/)
+Moving to a dedicated document service would cut the retyping. But when the familiar templates and screens change, people have to relearn them, stop using the new tool, and tend to drift back to the old way. So the templates and the way people write in Excel stay as they are, and only the work behind them is automated.
 
-### Setup
+| | Excel alone | With excel-kanri |
+|---|---|---|
+| Creating a document | Copy the last one and retype each field | Fill in a form; the values go into the current template and a PDF is made |
+| People who prefer Excel | Save, then export a PDF | Save to the shared folder and the PDF is made |
+| Finding an old document | Open folders one at a time | Documents made with the form are listed in a table and searchable. Those in the shared folder are picked from the PDF list |
+
+## How it works
+
+```mermaid
+flowchart TD
+    A(["👤 Uses the form"]) ==>|enter fields| API["FastAPI"]
+    B(["👤 Writes in Excel"]) ==>|save| Shared[/"📂 Shared folder"/]
+    API --> DB[("🗄️ SQLite<br/>records and search")]
+    API -->|fill the template| Xlsx["📊 Excel"]
+    Shared -->|detect the save| GB
+    Xlsx --> GB{{"Gotenberg<br/>convert to PDF"}}
+    GB --> PDF["📄 PDF"]
+    PDF --> Web["🖥️ List, view and print on the web"]
+    DB --> Web
+```
+
+There are two ways in. Both end as PDFs on the same screen.
+
+- **Form (Route A)**: the fields are recorded in SQLite, written into the Excel template, and converted to PDF
+- **Shared folder (Route B)**: a saved Excel file is detected, and a PDF with the same name is made next to it. Saving again updates the PDF
+
+## Quick Start
+
+With [Docker](https://www.docker.com/products/docker-desktop/), you can try everything on fictional templates and data.
 
 ```bash
 docker compose up -d --build
 ```
 
-- App: http://localhost:8000
+Open http://localhost:8000 and log in from the `editor` tab, where the credentials are already filled in. To try the shared folder, save an Excel file to `shared/` in your clone.
 
-The app starts with `DEMO_MODE=true`, so the login screen shows `viewer` / `editor` tabs with demo credentials pre-filled. Log in as `editor` to try the whole flow: generate a document, browse and preview it, then search. Demo startup also seeds Route B (shared folder) samples, so you can see entries with the `shared` badge too.
+[docs/usage.md](docs/usage.md) explains how to swap in your own templates and what to set before using it for real work.
 
-## Overview
+## Tech Stack
 
-Staff keep working in Excel, and documents from either of two input routes can be browsed as PDFs. Full-text search covers documents generated in the web UI.
-
-- **Route A (Web UI generation)**: form input → recorded in SQLite → values filled into a template Excel → converted to PDF. The list is a table with columns for each document type (such as name and room number), and a PDF opens only when you select its row
-- **Route B (shared-folder watching)**: place or save an Excel file in `shared/` → change detected → PDF auto-updated (overwritten in place). These files have no DB record, so they appear only in the file list (PDF list), where a badge distinguishes them from Route A's table
-
-The first application is move-in/move-out paperwork for a property management company, but all domain-specific artifacts (templates, mappings, seed data) live only in `examples/mansion/`. Replace those, and you can use the toolkit in another industry.
-
-## Architecture
-
-PDF generation has two entry points: creating a document from the web UI, and picking up a file dropped into the shared folder. Both converge on Gotenberg and produce the same output.
-
-```mermaid
-flowchart TD
-    UI["🖥️ React UI"] -->|"POST /api/generate"| API["🌐 FastAPI"]
-    SHARED[/"📂 drop into shared/"/] -->|"watchdog"| WATCH["👀 watch_convert"]
-    API --> XLSX["📊 .xlsx"]
-    API --> DB[("🗄️ SQLite + FTS5")]
-    XLSX --> GB{{"🔄 Gotenberg"}}
-    WATCH --> GB
-    GB --> PDF["📄 .pdf"]
-    PDF -.->|"browse (search: web UI documents only)"| UI
-```
-
-Output goes to `generated/` (via the web UI) or `shared/` (via the watcher), and is served through `GET /api/files` / `/api/pdf`. `/api/search` covers documents generated via the web UI only. openpyxl writes the `.xlsx` files.
-
-The code has three layers, with one-way dependencies from the bottom up.
-
-- `packages/`: generic modules with no dependency on the app (`template_fill` = mapping YAML + data → xlsx filling, `watch_convert` = directory watching + debounce). Contains no domain vocabulary
-- `app/`: FastAPI + React. The web application assembled from the packages (also generic)
-- `examples/mansion/`: the example application. Template Excel files, mapping YAML, seed data (fictional forms only)
-
-## Tech stack
-
-| Layer | Technology | Reason |
+| Part | Technology | Reason |
 |---|---|---|
-| Backend API | Python / FastAPI | Runs in the same Python runtime as `watchdog` and `openpyxl`, so a self-hosted setup needs nothing more than `pip install` |
-| Frontend | React + Vite + TypeScript | FastAPI serves the build output statically, so production needs no separate web server such as Nginx |
-| Styling / UI | Tailwind CSS, shadcn/ui | shadcn/ui copies components into the repo, where you can customize them freely, and has the ones business apps need (Table, Form, Dialog) |
-| Database | SQLite + FTS5 | One file-based embedded DB covers both record-keeping and full-text search, avoiding a separate search backend |
-| PDF conversion | Gotenberg (Docker container) | Delegates to a dedicated conversion container over HTTP instead of installing LibreOffice on the app server, so there is no `subprocess` to manage and the app code stays simple |
-| Auth | JWT (passlib + python-jose) | Roles are limited to two values, `viewer` / `editor`, with no admin role and no separate session store |
+| API | Python / FastAPI | Writing Excel files (`openpyxl`) and watching a folder (`watchdog`) can be done in the same language |
+| Screens | React + Vite + TypeScript, Tailwind CSS | FastAPI serves the built files, so no separate web server is needed |
+| Records and search | SQLite + FTS5 | One file covers both the records and full-text search |
+| PDF conversion | Gotenberg (Docker container) | Conversion is an HTTP request, with no LibreOffice on the app server |
+| Authentication | JWT | No separate session store |
 
-## Design decisions
+## Design Decisions
 
-Only what you need to decide whether to adopt it. [docs/design-decisions.md](docs/design-decisions.md) has each decision in full (what was rejected, and at what point to reconsider).
+- **Keep the templates**: add a table that maps fields to cells, and the current Excel files work as they are
+- **Keep two ways in**: people who do not want the form keep writing and saving in Excel
+- **Show only PDFs on the web**: there is no Excel download, so records and documents stay in agreement
+- **Stop at keyword search**: it is enough for finding past documents
+- **Keep industry details in one place**: swap the templates and mappings to use it in another industry
 
-- **Three layers with domain separation**: property-management vocabulary appears only in templates, mappings, and form definitions, and the machinery (filling, watching, converting, searching, viewing) turned out to need none of it. The structure (`packages/` → `app/` → `examples/`) has marked this boundary from the start, with reuse or extraction for other industries in mind
-- **Distributed as a clone-and-use reference**: nothing is published to PyPI. Publishing to a registry brings ongoing costs (versioning, backward compatibility, English docs), so we pay the cost of generalizing only after real users appear
-- **Demos ship with the repo**: people get the project by cloning it, so the demo audience is developers (and future me). Each module has a VHS `.tape` and GIF, and one `docker compose up` runs the whole app, so the repo alone is enough to evaluate it
-- **Search stops at FTS5**: keyword search solves the problem (the effort of finding past documents). Natural-language search (Gemini Text-to-SQL) is a nice extra, not a differentiator, so it is deferred until after the MVP
-- **Development targets WSL2, production targets a VPS / on-prem Linux**: edits saved directly to the WSL2 filesystem from Windows Explorer or Excel trigger `inotify` events correctly, so you can test Route B's file watching without an extra file-sharing server. Production assumes a separately set up shared directory such as Samba
-
-## Usage
-
-[docs/usage.md](docs/usage.md) covers the Web App's API, environment variables, and standalone use of the `packages/` CLIs. In brief:
-
-- **Route A**: generate documents with `POST /api/generate` (editor only), show a table per document type with `GET /api/documents`, and view PDFs on demand or search them with `GET /api/pdf/{path}` / `GET /api/search`
-- **Route B**: a file placed or saved in `shared/` automatically shows up as a PDF. It appears only in the `GET /api/files` PDF list (no web UI steps needed)
-- **CLI**: `python -m packages.template_fill` / `python -m packages.watch_convert` work standalone, without `app/`
-
-Standalone demo of `watch_convert` (directory watching → command execution once a file settles):
-
-![watch_convert demo](packages/watch_convert/demo.gif)
+[docs/design-decisions.md](docs/design-decisions.md) gives the reasons and lists what this setup cannot do.
 
 ## Scope
 
-### Focus
+It is meant for workplaces that already run on Excel templates and do not want to change them. It does not include:
 
-- Retrofitting an existing Excel workflow (web input, automatic PDF conversion, full-text search)
-- Simple auth with only two roles, `viewer` / `editor` (no admin role)
-- `packages/` are generic, `app`-independent modules reusable in other projects
-
-### Out of scope (post-MVP)
-
-- Natural-language search (Text-to-SQL via the Gemini API)
-- Deployment guide and Samba setup
-- Publishing `packages/` to PyPI
+- Instructions for deploying to a server, or for setting up a shared folder such as Samba
+- A screen for managing users
+- Full-text search of documents saved to the shared folder
 
 ## Development
 
-Local development without Docker:
+To run it without Docker, use the steps below. Nix users can run `nix-shell` instead of `python -m venv` and `pip install`.
 
 ```bash
 python -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
 npm install
+
+uvicorn app.main:app --reload   # API :8000
+npm run dev                     # screens :5173
 ```
+
+PDF conversion also needs Gotenberg (`docker run --rm -p 3000:3000 gotenberg/gotenberg:8`).
 
 ```bash
-uvicorn app.main:app --reload   # backend :8000
-npm run dev                     # frontend :5173
+python -m pytest     # tests
+npm run build        # type check and build
 ```
 
-Verification:
+Behavior that must not break is approved by a person first, then written as a `Guarantee:` comment right before its test. [docs/guarantees.md](docs/guarantees.md) lists them all. Development follows [sdlc-kit](https://github.com/yktsnet/sdlc-kit).
 
-```bash
-python -m pytest       # tests for packages/ and app/
-npm run typecheck       # TypeScript type check
-npm run build           # frontend build (includes type check)
-```
+## License
 
-Nix users can also use `shell.nix` (`nix-shell`) as an optional shortcut. The steps above are the official ones.
+MIT

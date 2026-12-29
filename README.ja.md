@@ -4,127 +4,104 @@
 
 [![CI](https://github.com/yktsnet/excel-kanri/actions/workflows/ci.yml/badge.svg)](https://github.com/yktsnet/excel-kanri/actions/workflows/ci.yml)
 
-既存の Excel 帳票運用を壊さずに、Web フォームからの書類生成・共有フォルダの PDF 自動変換・全文検索を後付けする、clone して使うツールキット（汎用モジュール群 + FastAPI/React リファレンス実装）。
+いま使っている Excel の様式を変えずに、Web フォームからの書類作成、PDF への変換、過去の書類の検索を加えるツールキット。clone して、自分の様式に差し替えて使う。
 
-![app demo: ログイン → 書類生成 → PDF プレビュー → 検索](docs/app-demo.gif)
+![デモ: ログイン、書類の作成、PDF の表示、検索](docs/app-demo.gif)
+
+## Why
+
+あるマンション管理会社では、契約書を作るたびに前の Excel をコピーし、名前や部屋番号を1件ずつ打ち直していた。入退去が重なる春には、この作業が集中する。過去の書類は、フォルダを1つずつ開いて探していた。
+
+書類作成の専用サービスに移れば打ち直しは減る。ただ、使い慣れた様式と画面が変わると、覚え直す手間のせいで使われなくなり、元のやり方に戻りやすい。そこで様式も Excel での書き方もそのまま残し、裏側の作業だけを自動にした。
+
+| | Excel だけの運用 | excel-kanri を加えたあと |
+|---|---|---|
+| 書類を作る | 前の書類をコピーして、1件ずつ打ち直す | フォームに入力すると、いまの様式に書き込まれて PDF もできる |
+| Excel で書き続けたい人 | 保存してから PDF に書き出す | 共有フォルダに保存すると、PDF ができる |
+| 過去の書類を探す | フォルダを1つずつ開く | フォームで作った書類は表で並び、検索もできる。共有フォルダの書類は PDF の一覧から選ぶ |
+
+## How it works
+
+```mermaid
+flowchart TD
+    A(["👤 フォームで作る人"]) ==>|項目を入力| API["FastAPI"]
+    B(["👤 Excel で書く人"]) ==>|保存| Shared[/"📂 共有フォルダ"/]
+    API --> DB[("🗄️ SQLite<br/>記録と検索")]
+    API -->|様式に書き込む| Xlsx["📊 Excel"]
+    Shared -->|保存を検知| GB
+    Xlsx --> GB{{"Gotenberg<br/>PDF に変換"}}
+    GB --> PDF["📄 PDF"]
+    PDF --> Web["🖥️ Web で一覧・表示・印刷"]
+    DB --> Web
+```
+
+書類の作り方は2つある。どちらで作った書類も PDF になり、同じ画面に並ぶ。
+
+- **フォーム（ルートA）**: 入力した項目を SQLite に記録し、様式の Excel に書き込んで PDF にする
+- **共有フォルダ（ルートB）**: 保存された Excel を検知し、同じ場所に同じ名前の PDF を作る。保存し直すと PDF も更新される
 
 ## Quick Start
 
-### Prerequisites
-
-- [Docker Desktop](https://www.docker.com/products/docker-desktop/)
-
-### Setup
+[Docker](https://www.docker.com/products/docker-desktop/) があれば、架空の様式とデータで一通り試せる。
 
 ```bash
 docker compose up -d --build
 ```
 
-- App: http://localhost:8000
+http://localhost:8000 を開き、`editor` のタブからログインする。認証情報は入力済みになっている。共有フォルダは、clone した場所の `shared/` に Excel を保存すると試せる。
 
-`DEMO_MODE=true` で起動するため、ログイン画面に `viewer` / `editor` タブが出てデモ認証情報が自動入力される。`editor` でログイン→書類生成→一覧・プレビュー→検索まで一通り試せる。ルートB（共有フォルダ）のサンプルもデモ起動時に投入されるため、`shared` バッジの項目もあわせて確認できる。
-
-## Overview
-
-現場が Excel での帳票運用を続けたまま、2つの入力経路のどちらからでも書類を PDF として一覧できるようにする。全文検索の対象は Web UI で生成した書類。
-
-- **ルートA（Web UI 生成）**: フォーム入力 → SQLite 記録 → テンプレート Excel に流し込み → PDF 変換。一覧は氏名・部屋番号等を書類種別ごとの列で並べた表ビューで、PDFは行を選んだときだけオンデマンドで開く
-- **ルートB（共有フォルダ監視）**: `shared/` への Excel 配置・保存 → 変更検知 → PDF 自動更新（同名上書き）。DB記録を持たないためファイル一覧（PDF一覧）側にのみ現れ、ルートAの表とはバッジで区別する
-
-最初の適用例はマンション管理会社の入居・退去手続きだが、ドメイン固有の実装（テンプレート・マッピング・シードデータ）は `examples/mansion/` にのみ置かれており、それらを差し替えるだけで別業種に転用できる構造になっている。
-
-## Architecture
-
-PDF 生成の入口は2つある。Web UI から作る経路と、共有フォルダに置いたファイルを拾う経路。どちらも Gotenberg で合流し、同じ出力に落ちる。
-
-```mermaid
-flowchart TD
-    UI["🖥️ React UI"] -->|"POST /api/generate"| API["🌐 FastAPI"]
-    SHARED[/"📂 shared/ に配置"/] -->|"watchdog"| WATCH["👀 watch_convert"]
-    API --> XLSX["📊 .xlsx"]
-    API --> DB[("🗄️ SQLite + FTS5")]
-    XLSX --> GB{{"🔄 Gotenberg"}}
-    WATCH --> GB
-    GB --> PDF["📄 .pdf"]
-    PDF -.->|"閲覧（検索は Web UI 生成分のみ）"| UI
-```
-
-生成物は `generated/`（Web UI 経由）または `shared/`（監視経由）に置かれ、`GET /api/files` / `/api/pdf` から参照する。`/api/search` の対象は Web UI 経由で生成した書類のみ。`.xlsx` の書き出しは openpyxl。
-
-3層構成で、下から上への一方向依存を持つ。
-
-- `packages/`: app に依存しない汎用モジュール（`template_fill` = マッピング YAML + データ → xlsx 流し込み、`watch_convert` = ディレクトリ監視 + デバウンス）。ドメイン語彙を含まない
-- `app/`: FastAPI + React。packages を組み立てた Web アプリ本体（これも汎用）
-- `examples/mansion/`: 適用例。テンプレート Excel・マッピング YAML・シードデータ（架空様式のみ）
+自分の様式への差し替え方と、実際の業務で使う前の設定は [docs/usage.ja.md](docs/usage.ja.md) にある。
 
 ## Tech Stack
 
-| Layer | Technology | Reason |
+| 区分 | 技術 | 選んだ理由 |
 |---|---|---|
-| Backend API | Python / FastAPI | `watchdog`・`openpyxl` と同じ Python ランタイムに置くことで、`pip install` だけで完結するセルフホスト構成にするため |
-| Frontend | React + Vite + TypeScript | ビルド成果物を FastAPI が静的配信し、本番稼働時に Nginx 等の別 Web サーバーを不要にするため |
-| Styling / UI | Tailwind CSS, shadcn/ui | shadcn/ui はコンポーネントを手元にコピーする方式で自由にカスタマイズでき、Table・Form・Dialog 等の業務系コンポーネントが揃っているため |
-| Database | SQLite + FTS5 | ファイルベースの組み込み DB 1つで記録と全文検索を両方賄い、別立ての検索基盤を持たずに済ませるため |
-| PDF 変換 | Gotenberg（Docker コンテナ） | LibreOffice をアプリサーバーに直接インストールせず、変換専用コンテナへ HTTP で委譲することで `subprocess` 管理を無くしアプリコードを単純化するため |
-| 認証 | JWT（passlib + python-jose） | ロールを `viewer` / `editor` の2値に絞り、管理者ロールや別建てのセッションストアを持たないシンプルな認証にするため |
+| API | Python / FastAPI | Excel への書き込み（`openpyxl`）とフォルダの監視（`watchdog`）を、同じ言語で書ける |
+| 画面 | React + Vite + TypeScript、Tailwind CSS | ビルドした画面を FastAPI が配信するので、別の Web サーバーが要らない |
+| 記録と検索 | SQLite + FTS5 | 1つのファイルで記録と全文検索の両方を賄える |
+| PDF への変換 | Gotenberg（Docker コンテナ） | LibreOffice をアプリのサーバーに入れずに、HTTP で変換を頼める |
+| 認証 | JWT | セッションの保存先を別に持たずに済む |
 
 ## Design Decisions
 
-導入を決めるときに要る要点のみ。各判断の全文（何を捨てたか・どの境界で再検討するか）は [docs/design-decisions.ja.md](docs/design-decisions.ja.md) にある。
+- **様式を作り直さない**: いまの Excel に、項目とセルの対応表を足すだけで使う
+- **書類の作り方を2つ残す**: フォームを使わない人は、今まで通り Excel で書いて保存する
+- **Web で見せるのは PDF だけにする**: Excel のダウンロード機能は置かず、記録と書類が食い違わないようにする
+- **検索はキーワードまでにする**: 過去の書類を探す用途には足りる
+- **業種ごとの違いを1か所にまとめる**: 様式と対応表を差し替えれば、ほかの業種の書類にも使える
 
-- **3層構成とドメイン分離**: マンション管理という語彙はテンプレート・マッピング・フォーム定義の中にしか存在せず、流し込み・監視・変換・検索・閲覧の機械部分は完全にドメインフリーだった。将来の別業種転用や切り出しを見据え、境界を最初から構造（`packages/` → `app/` → `examples/`）で表現している
-- **配布形態は clone リファレンス**: PyPI へのパッケージ公開は行わない。レジストリ公開には versioning・後方互換・英語ドキュメントの継続コストが伴うため、汎用化のコストは実際に利用者が現れてから払う方針とした
-- **デモは同梱物で完結させる**: 配布形態が clone リファレンスである以上、デモの受け手は開発者（と将来の自分）。モジュール単位は VHS の `.tape` 同梱 + GIF、アプリ全体は `docker compose up` 一発起動で、リポ単体で評価できる状態を保つ
-- **検索は FTS5 まで**: 解決したい課題（過去書類を探す手間）はキーワード検索で足りる。自然言語検索（Gemini Text-to-SQL）は差別化ではなく加点要素と位置づけ、post-MVP とした
-- **開発は WSL2 前提、本番は VPS / オンプレ Linux**: WSL2 のファイルシステムは Windows のエクスプローラー・Excel から直接編集・保存すると `inotify` イベントが正しく伝播するため、追加のファイル共有サーバーなしにルートBのファイル監視を検証できる。本番では Samba 等の共有ディレクトリを別途用意する想定
-
-## Usage
-
-Web App の API・環境変数・`packages/` の CLI 単体利用は [docs/usage.ja.md](docs/usage.ja.md) にある。概要だけ示す:
-
-- **ルートA**: `POST /api/generate`（editor 限定）で書類を生成し、`GET /api/documents` で書類種別ごとの表ビューを表示、`GET /api/pdf/{path}` / `GET /api/search` でPDFのオンデマンド表示・検索を行う
-- **ルートB**: `shared/` への配置・保存が自動で PDF に反映される。`GET /api/files` のPDF一覧側にのみ現れる（Web UI 操作不要）
-- **CLI**: `python -m packages.template_fill` / `python -m packages.watch_convert` で `app/` 抜きに単体利用できる
-
-`watch_convert` の単体デモ（ディレクトリ監視 → ファイル静定でコマンド実行）:
-
-![watch_convert demo](packages/watch_convert/demo.gif)
+それぞれの理由と、この構成でできないことは [docs/design-decisions.ja.md](docs/design-decisions.ja.md) にある。
 
 ## Scope
 
-### Focus
+Excel の様式で書類を作る運用が回っていて、その様式を変えたくない事業所を対象にする。次のものは含まない。
 
-- 既存 Excel 運用への後付け（Web 入力・PDF 自動変換・全文検索）
-- `viewer` / `editor` の2ロールのみのシンプルな認証（管理者ロールなし）
-- `packages/` は `app` 非依存の汎用モジュールとして他プロジェクトへの流用が可能
-
-### Out of Scope (post-MVP)
-
-- 自然言語検索（Gemini API による Text-to-SQL）
-- デプロイ手順書・Samba 設定の整備
-- `packages/` の PyPI 公開
+- サーバーへの導入手順と、Samba などの共有フォルダの設定
+- 利用者を管理する画面
+- 共有フォルダに保存した書類の全文検索
 
 ## Development
 
-Docker を使わないローカル開発:
+Docker を使わずに動かすときは、次の手順を使う。Nix の利用者は、`python -m venv` と `pip install` の代わりに `nix-shell` を使える。
 
 ```bash
 python -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
 npm install
+
+uvicorn app.main:app --reload   # API :8000
+npm run dev                     # 画面 :5173
 ```
+
+PDF への変換には Gotenberg も要る（`docker run --rm -p 3000:3000 gotenberg/gotenberg:8`）。
 
 ```bash
-uvicorn app.main:app --reload   # バックエンド :8000
-npm run dev                     # フロントエンド :5173
+python -m pytest     # テスト
+npm run build        # 型チェックとビルド
 ```
 
-検証:
+変えてはいけない振る舞いは、人が承認してからテストの直前に `Guarantee:` コメントで書く。書き出した一覧が [docs/guarantees.md](docs/guarantees.md)（英語）である。開発の進め方は [sdlc-kit](https://github.com/yktsnet/sdlc-kit) に基づく。
 
-```bash
-python -m pytest       # packages/ と app/ のテスト
-npm run typecheck       # TypeScript 型チェック
-npm run build           # フロントエンドビルド（型チェック込み）
-```
+## License
 
-Nix ユーザー向けに `shell.nix`（`nix-shell`）も用意しているが任意のショートカットであり、上記手順が正とする。
+MIT
