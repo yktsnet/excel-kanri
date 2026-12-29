@@ -2,48 +2,93 @@
 
 # Usage
 
-Web App の API 一覧と環境変数、`packages/` 配下の CLI 単体利用。導入の全体像は [README](../README.ja.md) を参照。
+自分の様式に差し替えて、実際の業務で使えるようにするまでの設定をまとめる。最後に API と CLI の一覧を置く。
 
-## Web App
+## 自分の様式に差し替える
 
-| 操作 | ロール | エンドポイント |
-|---|---|---|
-| ログイン | - | `POST /api/auth/login` |
-| 書類種別一覧 | viewer / editor | `GET /api/documents/types` |
-| 書類生成（xlsx + pdf） | editor のみ | `POST /api/generate` |
-| ルートAの構造化一覧（表ビュー用。PDF生成済みのみ） | viewer / editor | `GET /api/documents` |
-| ファイル一覧（generated + shared） | viewer / editor | `GET /api/files` |
-| PDF 配信 | viewer / editor | `GET /api/pdf/{path}` |
-| 全文検索（ルートAのみ対象） | viewer / editor | `GET /api/search?q=...` |
+書類の種類ごとに、Excel の様式と YAML の対応表を1組用意する。
 
-ルートBは Web UI からの操作を必要としない。`shared/` に Excel を配置・保存すると自動で PDF が更新され、ファイル一覧（`GET /api/files`）に現れる。検索はルートA生成物のみが対象なので、検索には出ない。
+```yaml
+# mapping/入居申込.yaml
+template: ../templates/入居申込.xlsx   # この YAML から見た場所
+fields:
+  氏名: B3
+  部屋番号: B5
+  保証人: 別紙!C4                     # 別のシートは「シート名!セル」
+```
 
-主要な環境変数（詳細は [`.env.example`](../.env.example) 参照）:
-
-| 変数 | 用途 |
+| 対応表の中身 | 画面での現れ方 |
 |---|---|
-| `DEMO_MODE` | `true` でデモ用ログイン画面・シードデータを有効化 |
-| `GOTENBERG_URL` | xlsx → pdf 変換を委譲する Gotenberg コンテナの URL |
-| `JWT_SECRET` | JWT 署名鍵。本番では `openssl rand -hex 32` 等で生成した値に差し替える |
-| `MAPPING_DIR` / `GENERATED_DIR` / `SHARED_DIR` | マッピング YAML・生成物・共有フォルダの配置先 |
-| `GEMINI_API_KEY` | 自然言語検索（post-MVP、未実装）用 |
+| ファイル名（`入居申込`） | 書類の種類の名前 |
+| `fields` の項目名と順番 | フォームの入力欄（すべて必須）と、一覧の列 |
 
-## Package CLIs (`packages/`)
+`examples/mansion/` の `mapping/` と `templates/` の中身を差し替えるか、`MAPPING_DIR` で別の場所を指定する。Docker で動かしているときは、差し替えたあとに `docker compose up -d --build` でビルドし直す。
 
-`packages/` 配下の各モジュールは `app/` に依存せず、単体の CLI としても動く。
+書き込みの結果は、アプリを動かさずに `template_fill` の CLI で確かめられる。
 
-**`template_fill`** — マッピング YAML + データ JSON から xlsx を生成する。
+## 業務で使う前に設定する
+
+同梱の `docker-compose.yml` はデモ用である。業務で使う前に、次の点を直す。
+
+| 設定 | デモの状態 | 直し方 |
+|---|---|---|
+| `DEMO_MODE` | `true`。パスワードが公開されている利用者が登録される | `false` にし、新しいデータベースで始める |
+| `JWT_SECRET` | 公開されている値 | `openssl rand -hex 32` などで作った値にする |
+| `DB_PATH` | コンテナの中にあり、コンテナを作り直すと記録が消える | volume の中のパスにする |
+| 共有フォルダ | clone した場所の `shared/` | Samba などで共有したフォルダを `/app/shared` に割り当てる |
+
+ほかの環境変数は [`.env.example`](../.env.example) にある。
+
+### 利用者を追加する
+
+利用者は、アプリと同じ環境で次の Python コードを実行して追加する。`role` は `viewer` か `editor` にする。
+
+```python
+from app.db import db_session, init_db
+from app.security import hash_password
+
+init_db()
+with db_session() as conn:
+    conn.execute(
+        "INSERT INTO users (email, hashed_password, role) VALUES (?, ?, ?)",
+        ("name@example.com", hash_password("<パスワード>"), "editor"),
+    )
+```
+
+### Windows で共有フォルダを試す
+
+WSL2 で動かし、エクスプローラーから `\\wsl.localhost\` 以下の `shared/` に保存する。WSL2 の中のフォルダなら Windows からの保存も検知されるので、Samba を用意しなくても試せる。
+
+## API
+
+ログイン以外は `Authorization: Bearer <token>` が要る。
+
+| 操作 | 権限 | エンドポイント |
+|---|---|---|
+| ログイン | なし | `POST /api/auth/login` |
+| 書類の種類と項目の一覧 | `viewer` / `editor` | `GET /api/documents/types` |
+| 書類の作成（Excel と PDF） | `editor` | `POST /api/generate` |
+| フォームで作った書類の一覧 | `viewer` / `editor` | `GET /api/documents` |
+| PDF の一覧（共有フォルダを含む） | `viewer` / `editor` | `GET /api/files` |
+| PDF の取得 | `viewer` / `editor` | `GET /api/pdf/{path}` |
+| フォームで作った書類の検索 | `viewer` / `editor` | `GET /api/search?q=...` |
+
+## CLI
+
+`packages/` の2つはアプリを使わずに単独でも動く。
+
+`template_fill` は対応表と JSON のデータから Excel を作る。
 
 ```bash
 python -m packages.template_fill mapping.yaml data.json -o out.xlsx
 ```
 
-![template_fill demo](../packages/template_fill/demo.gif)
+![template_fill のデモ](../packages/template_fill/demo.gif)
 
-**`watch_convert`** — ディレクトリを監視し、ファイルが静定するたびにコマンドを実行する。
+`watch_convert` はフォルダを監視し、書き換えが止まったファイルごとにコマンドを実行する。
 
 ```bash
 python -m packages.watch_convert shared/ --exec 'echo converted: {src}'
 ```
 
-![watch_convert demo](../packages/watch_convert/demo.gif)
+![watch_convert のデモ](../packages/watch_convert/demo.gif)
